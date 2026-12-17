@@ -5,7 +5,6 @@
 #include "CoreUObject.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
-#include "PuertsSetting.h"
 #ifdef PUERTS_WITH_SOURCE_CONTROL
 #include "FileSystemOperation.h"
 #endif
@@ -209,16 +208,7 @@ void UTemplateBindingGenerator::Gen_Implementation() const
 
     Gen.End();
 
-    FString TypeScriptWorkspacePath = GetDefault<UPuertsSetting>()->TypeScriptWorkspacePath;
-    if (TypeScriptWorkspacePath.IsEmpty())
-    {
-        TypeScriptWorkspacePath = FPaths::ProjectDir();
-    }
-    else if (FPaths::IsRelative(TypeScriptWorkspacePath))
-    {
-        TypeScriptWorkspacePath = FPaths::ProjectDir() / TypeScriptWorkspacePath;
-    }
-    const FString OutputDirectory = FPaths::ConvertRelativePathToFull(TypeScriptWorkspacePath) / TEXT("Typing/cpp");
+    const FString OutputDirectory = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Scripts/Typing/cpp"));
     IFileManager::Get().MakeDirectory(*OutputDirectory, true);
     const FString FilePath = OutputDirectory / TEXT("index.d.ts");
 

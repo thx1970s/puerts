@@ -4,7 +4,6 @@
 
 #include "JsEnv.h"
 #include "Misc/Paths.h"
-#include "PuertsSetting.h"
 
 #if WITH_EDITOR
 #include "Misc/FileHelper.h"
@@ -19,12 +18,7 @@ namespace
 {
 	FString GetScriptRoot()
 	{
-		FString ScriptRoot = GetDefault<UPuertsSetting>()->ProjectScriptRootPath;
-		if (FPaths::IsRelative(ScriptRoot))
-		{
-			ScriptRoot = FPaths::ProjectDir() / ScriptRoot;
-		}
-		return FPaths::ConvertRelativePathToFull(ScriptRoot);
+		return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Scripts/JavaScript"));
 	}
 }
 
