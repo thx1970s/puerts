@@ -1,0 +1,8 @@
+# Generated AutomationTool and UnrealBuildTool files
+/Build/obj/
+/Build/*.csproj.props
+/Source/CSharpParamDefaultValueMetas/obj/
+/Source/CSharpParamDefaultValueMetas/*.ubtplugin.csproj.props
+
+# JsEnv links this bundled library on Win64.
+!/ThirdParty/Library/ffi/Win64/ffi.lib
