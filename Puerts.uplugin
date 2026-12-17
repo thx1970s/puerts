@@ -38,7 +38,7 @@
     {
       "Name": "Puerts",
       "Type": "Runtime",
-      "LoadingPhase": "PostEngineInit",
+      "LoadingPhase": "Default",
       "WhitelistPlatforms": [ "Win64", "Android", "Mac", "IOS", "Linux" ]
     },
     {
