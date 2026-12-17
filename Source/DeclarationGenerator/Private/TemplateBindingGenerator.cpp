@@ -207,7 +207,9 @@ void UTemplateBindingGenerator::Gen_Implementation() const
 
     Gen.End();
 
-    const FString FilePath = FPaths::ProjectDir() / TEXT("Typing/cpp/index.d.ts");
+    TSharedPtr<IPlugin> AgentReadyPlugin = IPluginManager::Get().FindPlugin(TEXT("AgentReady"));
+    FString ScriptBaseDir = AgentReadyPlugin.IsValid() ? AgentReadyPlugin->GetBaseDir() : FPaths::ProjectDir();
+    const FString FilePath = ScriptBaseDir / TEXT("Typing/cpp/index.d.ts");
 
 #ifdef PUERTS_WITH_SOURCE_CONTROL
     PuertsSourceControlUtils::MakeSourceControlFileWritable(FilePath);
