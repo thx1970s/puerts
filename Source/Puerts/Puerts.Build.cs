@@ -26,7 +26,7 @@ public class Puerts : ModuleRules
         if (Target.ProjectFile != null)
         {
             string ProjectDirectory = Path.GetDirectoryName(Target.ProjectFile.FullName);
-            string JavaScriptDirectory = Path.Combine(ProjectDirectory, "Scripts", "Content", "JavaScript");
+            string JavaScriptDirectory = Path.Combine(ProjectDirectory, "Scripts", "JavaScript");
             if (Directory.Exists(JavaScriptDirectory))
             {
                 foreach (string JavaScriptFile in Directory.GetFiles(JavaScriptDirectory, "*", SearchOption.AllDirectories))
