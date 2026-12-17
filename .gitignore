@@ -1,3 +1,9 @@
+# UnrealBuildTool output for this plugin.
+/Binaries/
+/Intermediate/
+/DerivedDataCache/
+/Saved/
+
 # Generated AutomationTool and UnrealBuildTool files
 /Build/obj/
 /Build/*.csproj.props

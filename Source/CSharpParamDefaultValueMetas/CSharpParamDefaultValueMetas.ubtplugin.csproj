@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <Import Project="CSharpParamDefaultValueMetas.ubtplugin.csproj.props" Condition="Exists('CSharpParamDefaultValueMetas.ubtplugin.csproj.props')" />
   <Import Project="$(EngineDir)\Source\Programs\Shared\UnrealEngine.csproj.props" />
   <Import Project="DotNetTarget.csproj.props" />
@@ -18,14 +18,13 @@
     <Configurations>Debug;Release;Development</Configurations>
     <RootNamespace>CSharpParamDefaultValueMetas</RootNamespace>
     <AssemblyName>CSharpParamDefaultValueMetas</AssemblyName>
-    <!-- Anchor the output to the project file's directory instead of leaving it relative. A bare
-         relative path is resolved by the OS against the real (symlink resolved) directory in some
-         steps, while UBT resolves the same string lexically against the path it found the csproj
-         at, so the two disagree when the plugin is symlinked into the project (macOS). Joining with
-         MSBuildProjectDirectory keeps it lexical everywhere and is identical for a normal install.
-         NormalizeDirectory folds the ".." segments: OutputPath ends up in DefaultItemExcludes, and
-         UBT's up-to-date check (FileSystemGlobbing) rejects patterns with ".." in the middle. -->
-    <OutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..', '..', '..', 'Binaries', 'DotNET', 'UnrealBuildTool', 'Plugins', 'CSharpParamDefaultValueMetas'))</OutputPath>
+    <!-- Keep the UBT plugin assembly inside this plugin, rooted at its own directory. Do not walk up
+         to the host project root: this plugin can be nested at any depth below Plugins (for example
+         Plugins/MarketPlace/Puerts), and that depth is not part of this repository's contract.
+         MSBuildProjectDirectory keeps the path lexical when the plugin is symlinked (macOS), and
+         NormalizeDirectory folds the ".." segments because UBT's up-to-date check rejects a pattern
+         with ".." in the middle. -->
+    <OutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..', 'Intermediate', 'UnrealBuildTool', 'Plugins', 'CSharpParamDefaultValueMetas'))</OutputPath>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DebugType>pdbonly</DebugType>
     <Nullable>enable</Nullable>
