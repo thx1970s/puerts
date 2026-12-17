@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Tencent is pleased to support the open source community by making Puerts available.
  * Copyright (C) 2020 Tencent.  All rights reserved.
  * Puerts is licensed under the BSD 3-Clause License, except for the third-party components listed in the file 'LICENSE' which may
@@ -44,6 +44,7 @@
 #endif
 #include "Internationalization/Regex.h"
 #include "PuertsModule.h"
+#include "PuertsSetting.h"
 #ifdef PUERTS_WITH_SOURCE_CONTROL
 #include "FileSystemOperation.h"
 #endif
@@ -441,14 +442,20 @@ void FTypeScriptDeclarationGenerator::GenTypeScriptDeclaration(bool InGenStruct,
     PlatformFile.DeleteFile(*(PuertsBaseDir / TEXT("Typing/ue/ue.d.ts")));
     PlatformFile.DeleteFile(*(PuertsBaseDir / TEXT("Typing/ue/ue_bp.d.ts")));
 
-    // AgentReady owns the script workspace. Fall back to the project root only
-    // when this project-specific host plugin is not present.
-    TSharedPtr<IPlugin> AgentReadyPlugin = IPluginManager::Get().FindPlugin(TEXT("AgentReady"));
-    FString ScriptBaseDir = AgentReadyPlugin.IsValid() ? AgentReadyPlugin->GetBaseDir() : FPaths::ProjectDir();
-    FString ProjectTypingDir = (ScriptBaseDir / TEXT("Typing"));
+    // The workspace is project configuration, not a fixed path in this plugin.
+    // Seed its Typing directory from our checked-in base declarations.
+    FString TypeScriptWorkspacePath = GetDefault<UPuertsSetting>()->TypeScriptWorkspacePath;
+    if (TypeScriptWorkspacePath.IsEmpty())
+    {
+        TypeScriptWorkspacePath = FPaths::ProjectDir();
+    }
+    else if (FPaths::IsRelative(TypeScriptWorkspacePath))
+    {
+        TypeScriptWorkspacePath = FPaths::ProjectDir() / TypeScriptWorkspacePath;
+    }
+    FString ProjectTypingDir = FPaths::ConvertRelativePathToFull(TypeScriptWorkspacePath) / TEXT("Typing");
+    PlatformFile.CreateDirectoryTree(*ProjectTypingDir);
     PlatformFile.CopyDirectoryTree(*ProjectTypingDir, *(PuertsBaseDir / TEXT("Typing")), false);
-    PlatformFile.CopyDirectoryTree(
-        *(ScriptBaseDir / TEXT("Content") / TEXT("JavaScript")), *(PuertsBaseDir / TEXT("Content") / TEXT("JavaScript")), true);
 
     const FString UEDeclarationFilePath = ProjectTypingDir / TEXT("ue/ue.d.ts");
 
@@ -595,9 +602,16 @@ void FTypeScriptDeclarationGenerator::WriteOutput(UObject* Obj, const FStringBuf
 void FTypeScriptDeclarationGenerator::RestoreBlueprintTypeDeclInfos(bool InGenFull)
 {
     FString FileContent;
-    TSharedPtr<IPlugin> AgentReadyPlugin = IPluginManager::Get().FindPlugin(TEXT("AgentReady"));
-    FString ScriptBaseDir = AgentReadyPlugin.IsValid() ? AgentReadyPlugin->GetBaseDir() : FPaths::ProjectDir();
-    FFileHelper::LoadFileToString(FileContent, *(ScriptBaseDir / TEXT("Typing/ue/ue_bp.d.ts")));
+    FString TypeScriptWorkspacePath = GetDefault<UPuertsSetting>()->TypeScriptWorkspacePath;
+    if (TypeScriptWorkspacePath.IsEmpty())
+    {
+        TypeScriptWorkspacePath = FPaths::ProjectDir();
+    }
+    else if (FPaths::IsRelative(TypeScriptWorkspacePath))
+    {
+        TypeScriptWorkspacePath = FPaths::ProjectDir() / TypeScriptWorkspacePath;
+    }
+    FFileHelper::LoadFileToString(FileContent, *(FPaths::ConvertRelativePathToFull(TypeScriptWorkspacePath) / TEXT("Typing/ue/ue_bp.d.ts")));
     RestoreBlueprintTypeDeclInfos(FileContent, InGenFull);
 }
 

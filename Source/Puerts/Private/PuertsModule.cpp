@@ -382,6 +382,9 @@ void FPuertsModule::RegisterSettings()
 #endif
     if (GConfig->DoesSectionExist(SectionName, PuertsConfigIniPath))
     {
+        GConfig->GetString(SectionName, TEXT("RootPath"), Settings.RootPath, PuertsConfigIniPath);
+        GConfig->GetString(SectionName, TEXT("ProjectScriptRootPath"), Settings.ProjectScriptRootPath, PuertsConfigIniPath);
+        GConfig->GetString(SectionName, TEXT("TypeScriptWorkspacePath"), Settings.TypeScriptWorkspacePath, PuertsConfigIniPath);
         GConfig->GetBool(SectionName, TEXT("AutoModeEnable"), Settings.AutoModeEnable, PuertsConfigIniPath);
         FString Text;
         GConfig->GetBool(SectionName, TEXT("DebugEnable"), Settings.DebugEnable, PuertsConfigIniPath);

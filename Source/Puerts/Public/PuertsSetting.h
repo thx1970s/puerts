@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Tencent is pleased to support the open source community by making Puerts available.
  * Copyright (C) 2020 Tencent.  All rights reserved.
  * Puerts is licensed under the BSD 3-Clause License, except for the third-party components listed in the file 'LICENSE' which may
@@ -20,6 +20,10 @@ public:
     UPROPERTY(config, EditAnywhere, Category = "Default JavaScript Environment",
         meta = (defaultValue = "JavaScript", Tooltip = "JavaScript Source Code Root Path", DisplayName = "JavaScript Source Root"))
     FString RootPath = "JavaScript";
+
+    UPROPERTY(config, EditAnywhere, Category = "Default JavaScript Environment",
+        meta = (Tooltip = "Runtime JavaScript directory for the project script subsystem, relative to the project directory or absolute.", DisplayName = "Project Script Root"))
+    FString ProjectScriptRootPath = "Content/JavaScript";
 
     UPROPERTY(
         config, EditAnywhere, Category = "Default JavaScript Environment", meta = (DisplayName = "Enable", defaultValue = false))
@@ -54,4 +58,8 @@ public:
 
     UPROPERTY(config, EditAnywhere, Category = "Declaration Generator", meta = (DisplayName = "D.ts Ignore Struct Name List"))
     TArray<FString> IgnoreStructListOnDTS;
+
+    UPROPERTY(config, EditAnywhere, Category = "Declaration Generator",
+        meta = (DisplayName = "TypeScript Workspace", ToolTip = "Project-relative or absolute directory containing the TypeScript workspace. Generated declarations are written to its Typing subdirectory."))
+    FString TypeScriptWorkspacePath;
 };

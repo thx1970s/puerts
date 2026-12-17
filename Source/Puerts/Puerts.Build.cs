@@ -19,6 +19,23 @@ public class Puerts : ModuleRules
                 "Core", "CoreUObject", "Engine", "InputCore", "Serialization", "OpenSSL","UMG","JsEnv",
             }
         );
+
+        // The project-owned Scripts workspace is not a UE content directory. This
+        // plugin owns the FJsEnv host, so it also stages the generated runtime JS as
+        // loose files under the project root rather than inside the plugin.
+        if (Target.ProjectFile != null)
+        {
+            string ProjectDirectory = Path.GetDirectoryName(Target.ProjectFile.FullName);
+            string JavaScriptDirectory = Path.Combine(ProjectDirectory, "Scripts", "Content", "JavaScript");
+            if (Directory.Exists(JavaScriptDirectory))
+            {
+                foreach (string JavaScriptFile in Directory.GetFiles(JavaScriptDirectory, "*", SearchOption.AllDirectories))
+                {
+                    string RelativePath = Path.GetRelativePath(ProjectDirectory, JavaScriptFile).Replace('\\', '/');
+                    RuntimeDependencies.Add("$(ProjectDir)/" + RelativePath, StagedFileType.NonUFS);
+                }
+            }
+        }
         
         if (Target.bBuildEditor == true)
         {

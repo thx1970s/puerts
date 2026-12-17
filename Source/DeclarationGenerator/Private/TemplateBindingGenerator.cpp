@@ -2,8 +2,10 @@
 
 #include "TemplateBindingGenerator.h"
 #include "JSClassRegister.h"
-#include "Interfaces/IPluginManager.h"
 #include "CoreUObject.h"
+#include "HAL/FileManager.h"
+#include "Misc/Paths.h"
+#include "PuertsSetting.h"
 #ifdef PUERTS_WITH_SOURCE_CONTROL
 #include "FileSystemOperation.h"
 #endif
@@ -207,9 +209,18 @@ void UTemplateBindingGenerator::Gen_Implementation() const
 
     Gen.End();
 
-    TSharedPtr<IPlugin> AgentReadyPlugin = IPluginManager::Get().FindPlugin(TEXT("AgentReady"));
-    FString ScriptBaseDir = AgentReadyPlugin.IsValid() ? AgentReadyPlugin->GetBaseDir() : FPaths::ProjectDir();
-    const FString FilePath = ScriptBaseDir / TEXT("Typing/cpp/index.d.ts");
+    FString TypeScriptWorkspacePath = GetDefault<UPuertsSetting>()->TypeScriptWorkspacePath;
+    if (TypeScriptWorkspacePath.IsEmpty())
+    {
+        TypeScriptWorkspacePath = FPaths::ProjectDir();
+    }
+    else if (FPaths::IsRelative(TypeScriptWorkspacePath))
+    {
+        TypeScriptWorkspacePath = FPaths::ProjectDir() / TypeScriptWorkspacePath;
+    }
+    const FString OutputDirectory = FPaths::ConvertRelativePathToFull(TypeScriptWorkspacePath) / TEXT("Typing/cpp");
+    IFileManager::Get().MakeDirectory(*OutputDirectory, true);
+    const FString FilePath = OutputDirectory / TEXT("index.d.ts");
 
 #ifdef PUERTS_WITH_SOURCE_CONTROL
     PuertsSourceControlUtils::MakeSourceControlFileWritable(FilePath);
