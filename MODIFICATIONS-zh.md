@@ -39,9 +39,9 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
   带 `--generate-typings` 时，helper 为反射输入计算指纹：Typing 已是最新则跳过；
   原生头文件新于 Editor 构建则延后并提示先构建；否则运行增量 `Puerts.Gen EXIT`，
   核验 `Scripts/Typing` 下文件确实被重写、记录指纹并清理编辑器进程。
-  helper 对成功、跳过、延后和失败的 Typing 结果都会在标准输出打印单行
-  `Puerts RESULT_JSON: {...}`；`GenerateProjectFiles` 会把它随 UBT 输出一起回显，
-  agent 可直接读取。
+  helper 对成功、跳过、延后和失败的 Typing 评估都会在标准输出打印一行精简的
+  `Puerts RESULT_JSON: {...}`（状态、适用的原因以及生成成功时的文件数）；
+  详细诊断保留在编辑器日志中。
 - `Puerts.uplugin` 声明 `PreBuildSteps`，每次构建目标前运行
   `Scripts/BootstrapScripts.cjs`。该脚本在缺少依赖或锁过期时运行 `npm ci`，
   在 build stamp 或源码清单过期时运行 `npm run build`。Vite 把 TS 源码清单写入

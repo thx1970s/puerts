@@ -180,7 +180,13 @@ function readTypingStamp() {
 }
 
 function emitTypingResult(status, details) {
-	console.log("Puerts RESULT_JSON: " + JSON.stringify({ phase: "typing", status, ...details }));
+	const outcome = { status };
+	for (const key of ["reason", "fileCount"]) {
+		if (details[key] !== undefined) {
+			outcome[key] = details[key];
+		}
+	}
+	console.log("Puerts RESULT_JSON: " + JSON.stringify(outcome));
 }
 
 function generateTypingsWithEditor(mode) {
