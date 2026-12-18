@@ -55,27 +55,8 @@ public class JsEnv : ModuleRules
 
     private bool WithWebsocket = false;
     
-    private string SharedV8Root = "";
-
     public JsEnv(ReadOnlyTargetRules Target) : base(Target)
     {
-        // V8 is a machine-local dependency shared by every checkout. Keep the same
-        // resolution rule in Build/InstallPuertsV8.cs and the two files in sync.
-        SharedV8Root = Environment.GetEnvironmentVariable("PUERTS_V8_ROOT");
-        if (!String.IsNullOrWhiteSpace(SharedV8Root))
-        {
-            SharedV8Root = Path.GetFullPath(SharedV8Root);
-        }
-        else
-        {
-            string LocalRoot = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (String.IsNullOrEmpty(LocalRoot))
-            {
-                LocalRoot = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            }
-            SharedV8Root = Path.Combine(LocalRoot, "Puerts", "V8");
-        }
-
         PublicDefinitions.Add("USING_IN_UNREAL_ENGINE");
         //PublicDefinitions.Add("WITH_V8_FAST_CALL");
         
@@ -443,10 +424,12 @@ public class JsEnv : ModuleRules
         string HeaderPath = Path.GetFullPath(Path.Combine(ModuleDirectory, "..", "..", "ThirdParty", "Include"));
         PublicIncludePaths.AddRange(new string[] { Path.Combine(HeaderPath, "websocketpp") });
         PublicIncludePaths.AddRange(new string[] { Path.Combine(HeaderPath, "asio") });
-        string V8Directory = Path.Combine(SharedV8Root, "v8" + v8LibSuffix);
+        // V8 is vendored in this fork as precompiled Win64 headers and libraries.
+        // Consumers get it with the submodule; no machine cache or V8 build is needed.
+        string V8Directory = Path.Combine(PluginDirectory, "ThirdParty", "v8" + v8LibSuffix);
         if (!Directory.Exists(V8Directory))
         {
-            throw new BuildException($"Puerts V8 payload not found at {V8Directory}. Run Plugins/Puerts/Scripts/InstallV8.ps1 (or set PUERTS_V8_ROOT to a shared cache).");
+            throw new BuildException($"Puerts V8 payload not found at {V8Directory}. Restore the plugin submodule with Git LFS support (git lfs install, git submodule update --init).");
         }
         PublicIncludePaths.Add(Path.Combine(V8Directory, "Inc"));
 

@@ -3,37 +3,20 @@
 This repository is a **modified fork of [Tencent/puerts](https://github.com/Tencent/puerts)**, adapted for Unreal Engine 5.9 and maintained on the `modularstudio` branch. It is not an official Tencent release.
 
 - Fork changes: [MODIFICATIONS.md](MODIFICATIONS.md)
-- Original license and third-party terms: [LICENSE](LICENSE)
+- Original Puerts license and third-party terms: [LICENSE](LICENSE)
+- Bundled V8 license: [ThirdParty/v8_9.4.146.24/LICENSE.v8](ThirdParty/v8_9.4.146.24/LICENSE.v8)
 - 中文说明：[README-zh.md](README-zh.md)
 
-V8 binaries are **not bundled** in this fork. The precompiled V8 libraries are installed separately on the local machine using the instructions below; the plugin source contains no V8 binaries.
+## Bundled V8 (Win64)
 
-## Install V8 on Windows
+The precompiled Win64 V8 payload needed by this plugin is checked into the fork; consumers do not download, install or build V8:
 
-Run from this plugin directory (or pass the script's absolute path):
+- `ThirdParty/v8_9.4.146.24/Inc/`: V8 headers.
+- `ThirdParty/v8_9.4.146.24/Lib/Win64MD/wee8.lib`: static library for the packaged Game target.
+- `ThirdParty/v8_9.4.146.24/Lib/Win64DLL/`: `v8.dll`, `v8_libplatform.dll`, `v8_libbase.dll`, `zlib.dll` and their import libraries for the Editor target.
 
-```powershell
-pwsh -File Scripts/InstallV8.ps1
-```
+The libraries are stored with Git LFS. A clone with Git LFS support checks them out automatically; no separate V8 script, machine cache or environment variable is used. `Source/JsEnv/JsEnv.Build.cs` resolves V8 from `PluginDirectory/ThirdParty/v8_9.4.146.24`.
 
-For an offline install, pass an absolute path to a local archive:
+### Updating V8
 
-```powershell
-pwsh -File Scripts/InstallV8.ps1 -Archive 'C:\Downloads\v8_bin_9.4.146.24.tgz'
-```
-
-The script uses the pinned [V8 release](https://github.com/puerts/backend-v8/releases/tag/V8_9.4.146.24_240430)
-and verifies its SHA-256 before extracting.
-
-- Default root: `%LOCALAPPDATA%\Puerts\V8` on Windows (the user's local
-  application-data directory on other platforms).
-- Downloaded archives are cached in `<root>/Downloads/v8_bin_9.4.146.24.tgz`.
-- The extracted payload is `<root>/v8_9.4.146.24/` with `Inc/` and `Lib/`.
-- Set the `PUERTS_V8_ROOT` environment variable to use another location.
-  `JsEnv.Build.cs` reads the same variable, so the installer and UBT always
-  agree on the payload path.
-
-When upgrading V8, update the version in [JsEnv.Build.cs](Source/JsEnv/JsEnv.Build.cs)
-and the version, URL, and SHA-256 in [Scripts/InstallV8.ps1](Scripts/InstallV8.ps1)
-together. The installer is a plain setup script, not a UAT project and not part
-of the project refresh entrypoint.
+When the pinned V8 version needs to change, download a precompiled release from the [puerts/backend-v8 releases](https://github.com/puerts/backend-v8/releases), verify its checksum, and replace the `ThirdParty/v8_<version>` directory plus the version/suffix in `Source/JsEnv/JsEnv.Build.cs`. LFS tracks everything under `ThirdParty/v8_*/Lib/`; update `.gitattributes` if the directory name changes. Keep the V8 license notice beside the binary payload.

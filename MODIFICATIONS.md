@@ -16,21 +16,22 @@ binary copies. Do not use the Tencent or Puerts names to imply endorsement of
 this fork.
 
 V8 is a separate project with its own BSD-style license and notices. This fork
-does **not** distribute V8 binaries. `Scripts/InstallV8.ps1` downloads and
-unpacks a pinned upstream prebuilt V8 package on the local machine for builds.
-If you distribute binaries generated with V8 statically linked (the Win64 Game
-target does this) or redistribute the downloaded V8 package itself, include the
-V8 license and notices required by that distribution.
+redistributes precompiled Win64 V8 libraries under `ThirdParty/v8_9.4.146.24`
+(stored through Git LFS); the V8 license text is kept beside them in
+`ThirdParty/v8_9.4.146.24/LICENSE.v8`. If you redistribute this fork or binaries
+generated with V8 statically linked (the Win64 Game target does this), retain
+the V8 copyright and license notice required by that distribution.
 
 ## Changes from upstream
 
 - The branch root is the Unreal plugin itself (`Puerts.uplugin`, `Source/`,
   `Content/`, etc.) instead of the `unreal/Puerts` subdirectory of the upstream
   monorepo. Unreal/Unity sources outside the plugin are not part of this branch.
-- V8 is supplied by `Scripts/InstallV8.ps1` into a per-machine cache under
-  `%LOCALAPPDATA%\Puerts\V8` (override with `PUERTS_V8_ROOT`).
-  `Source/JsEnv/JsEnv.Build.cs` resolves `Inc` and `Lib` from that cache;
-  V8 binaries are not stored in Git.
+- V8 is supplied as precompiled Win64 headers and libraries under
+  `ThirdParty/v8_9.4.146.24` (Git LFS). `Source/JsEnv/JsEnv.Build.cs` resolves
+  `Inc` and `Lib` from the plugin itself; no per-machine V8 cache or installer
+  is required. V8 runtime DLLs are staged for the Editor; the Game target links
+  `wee8.lib` statically.
 - `Source/JsEnv/Private/DefaultJSModuleLoader.cpp` accepts an absolute
   `ScriptRoot` for the project script host.
 - `Source/DeclarationGenerator` writes generated declarations to the project
