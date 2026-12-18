@@ -1,10 +1,14 @@
-# Puerts V8 安装
+# ModularStudio Puerts fork（Unreal Engine 5.9）
 
-[English](README.md) | [中文](README-zh.md)
+本仓库是 [Tencent/puerts](https://github.com/Tencent/puerts) 的**修改版 fork**，针对 Unreal Engine 5.9 做了适配，在 `modularstudio` 分支维护。它不是腾讯官方发行版。
 
-Puerts 在编译此插件前需要链接 V8。V8 是体积较大的二进制负载，按当前用户安装在机器本地，不存放在项目检出目录中。同一台机器上的多个工作树或 fork 共用一份安装副本。
+- 本 fork 的改动说明：[MODIFICATIONS-zh.md](MODIFICATIONS-zh.md)
+- 原许可证及第三方组件条款：[LICENSE](LICENSE)
+- English: [README.md](README.md)
 
-## Windows 安装
+本 fork **不随仓库分发 V8 二进制文件**。预编译的 V8 库通过下面的说明在本机单独安装，插件源码不包含 V8 二进制。
+
+## Windows 安装 V8
 
 在此插件目录下运行（也可以传入脚本的绝对路径）：
 
@@ -23,6 +27,6 @@ pwsh -File Scripts/InstallV8.ps1 -Archive 'C:\Downloads\v8_bin_9.4.146.24.tgz'
 - 默认根目录：Windows 下为 `%LOCALAPPDATA%\Puerts\V8`，其他平台为用户本地应用数据目录。
 - 下载的压缩包缓存在 `<root>/Downloads/v8_bin_9.4.146.24.tgz`。
 - 解压后的负载位于 `<root>/v8_9.4.146.24/`，包含 `Inc/` 与 `Lib/`。
-- 可通过 `PUERTS_V8_ROOT` 环境变量共享到其他位置；`JsEnv.Build.cs` 读取同一变量，安装脚本与 UBT 始终使用同一路径。
+- 可通过 `PUERTS_V8_ROOT` 环境变量指定其他位置；`JsEnv.Build.cs` 读取同一变量，安装脚本与 UBT 始终使用同一路径。
 
-升级 V8 时同时更新 [JsEnv.Build.cs](Source/JsEnv/JsEnv.Build.cs) 中的版本，以及 [Scripts/InstallV8.ps1](Scripts/InstallV8.ps1) 中的版本、URL 和 SHA-256。该安装器只是普通初始化脚本，刻意不做成 UAT 工程，也不属于项目刷新入口。
+升级 V8 时同时更新 [JsEnv.Build.cs](Source/JsEnv/JsEnv.Build.cs) 中的版本，以及 [Scripts/InstallV8.ps1](Scripts/InstallV8.ps1) 中的版本、URL 和 SHA-256。安装器只是普通初始化脚本，不是 UAT 工程，也不属于项目刷新入口。

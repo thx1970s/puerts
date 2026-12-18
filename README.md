@@ -1,12 +1,14 @@
-# Puerts V8 setup
+# ModularStudio Puerts fork (Unreal Engine 5.9)
 
-[English](README.md) | [中文](README-zh.md)
+This repository is a **modified fork of [Tencent/puerts](https://github.com/Tencent/puerts)**, adapted for Unreal Engine 5.9 and maintained on the `modularstudio` branch. It is not an official Tencent release.
 
-Puerts links V8 before this plugin can build. V8 is a large binary payload shared
-per user and machine, not stored in a project checkout. Several worktrees or
-forks on the same machine reuse one installed copy.
+- Fork changes: [MODIFICATIONS.md](MODIFICATIONS.md)
+- Original license and third-party terms: [LICENSE](LICENSE)
+- 中文说明：[README-zh.md](README-zh.md)
 
-## Install on Windows
+V8 binaries are **not bundled** in this fork. The precompiled V8 libraries are installed separately on the local machine using the instructions below; the plugin source contains no V8 binaries.
+
+## Install V8 on Windows
 
 Run from this plugin directory (or pass the script's absolute path):
 
@@ -27,11 +29,11 @@ and verifies its SHA-256 before extracting.
   application-data directory on other platforms).
 - Downloaded archives are cached in `<root>/Downloads/v8_bin_9.4.146.24.tgz`.
 - The extracted payload is `<root>/v8_9.4.146.24/` with `Inc/` and `Lib/`.
-- Set the `PUERTS_V8_ROOT` environment variable to share a different location.
+- Set the `PUERTS_V8_ROOT` environment variable to use another location.
   `JsEnv.Build.cs` reads the same variable, so the installer and UBT always
   agree on the payload path.
 
 When upgrading V8, update the version in [JsEnv.Build.cs](Source/JsEnv/JsEnv.Build.cs)
 and the version, URL, and SHA-256 in [Scripts/InstallV8.ps1](Scripts/InstallV8.ps1)
-together. This installer is a plain setup script; it is intentionally not a
-UAT project and is not part of the project refresh entrypoint.
+together. The installer is a plain setup script, not a UAT project and not part
+of the project refresh entrypoint.
