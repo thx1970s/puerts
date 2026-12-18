@@ -41,10 +41,14 @@ the V8 copyright and license notice required by that distribution.
   a `UGameInstanceSubsystem` that owns `FJsEnv`, starts `Main`, and
   hot-reloads generated JS in the editor. The `Puerts` module now loads in the
   `Default` phase.
-- `Source/Puerts/Puerts.Build.cs` registers the project's generated
-  `Scripts/JavaScript` files as NonUFS runtime dependencies and writes the
-  project-root `ModularStudio.code-workspace` from the tracked template under
-  `Resources/`.
+- `Source/Puerts/Puerts.Build.cs` writes the project-root
+  `ModularStudio.code-workspace` from the tracked template under `Resources/`.
+  During UBT project generation it also bootstraps the project's `Scripts/`
+  workspace: it runs `npm ci` when `node_modules` is absent or its lock state
+  is stale, and `npm run build` when `Scripts/JavaScript/Main.js` is missing or
+  older than the TS sources, config, or copied runtime. It deliberately does
+  not enumerate generated JS into the UBT receipt; per-file registration would
+  require project regeneration whenever a new TS module is added.
 - The C# Unreal Header Tool plugin was renamed from
   `CSharpParamDefaultValueMetas` to `PuertsGen`; its build output stays under
   the plugin's own `Intermediate/UnrealBuildTool/Plugins/PuertsGen`.

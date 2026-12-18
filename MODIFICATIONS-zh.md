@@ -29,8 +29,12 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
 - `Source/Puerts/Public/PuertsScriptSubsystem.h` 增加 `UPuertsScriptSubsystem`：
   一个持有 `FJsEnv`、启动 `Main` 并在编辑器中热重载生成 JS 的 `UGameInstanceSubsystem`。
   `Puerts` 模块加载阶段改为 `Default`。
-- `Source/Puerts/Puerts.Build.cs` 将项目生成的 `Scripts/JavaScript` 登记为 NonUFS
-  运行时依赖，并用 `Resources/` 下的受控模板生成项目根目录的 `ModularStudio.code-workspace`。
+- `Source/Puerts/Puerts.Build.cs` 用 `Resources/` 下的受控模板生成项目根目录的
+  `ModularStudio.code-workspace`。在 UBT 生成工程文件期间，它还会初始化项目的
+  `Scripts/` 工作区：缺少 `node_modules` 或锁状态过期时运行 `npm ci`；
+  `Scripts/JavaScript/Main.js` 缺失或旧于 TS 源码、配置、复制运行时则运行
+  `npm run build`。它有意不把生成的 JS 逐文件枚举进 UBT receipt：
+  逐文件登记会导致每新增一个 TS 模块都必须重新生成工程。
 - C# Unreal Header Tool 插件从 `CSharpParamDefaultValueMetas` 改名为 `PuertsGen`，
   构建输出保留在插件自己的 `Intermediate/UnrealBuildTool/Plugins/PuertsGen`。
 - 插件根的 `Binaries`、`Intermediate`、`Saved` 及生成的工作区文件在 fork 分支中忽略。
