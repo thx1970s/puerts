@@ -179,6 +179,10 @@ function readTypingStamp() {
 	}
 }
 
+function emitTypingResult(status, details) {
+	console.log("Puerts RESULT_JSON: " + JSON.stringify({ phase: "typing", status, ...details }));
+}
+
 function generateTypingsWithEditor(mode) {
 	const projectFiles = fs.readdirSync(projectDirectory).filter(name => name.endsWith(".uproject"));
 	const projectFile = projectFiles.length === 1
@@ -193,7 +197,8 @@ function generateTypingsWithEditor(mode) {
 		? path.join(engineRoot, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe")
 		: null;
 	if (!engineDirectory || !editorExecutable || !fs.existsSync(editorExecutable) || !fs.existsSync(editorReceipt)) {
-		console.log(`Puerts: Typing refresh skipped because no built Editor was found (${editorReceipt}). Build ${projectName}Editor, then run GeneratedProject again.`);
+		console.log(`Puerts: Typing refresh skipped because no built Editor was found (${editorReceipt}). Build ${projectName}Editor, then run GenerateProjectFiles again.`);
+		emitTypingResult("skipped", { reason: "editor-build-missing", mode, editorReceipt });
 		return;
 	}
 	const inputs = collectTypingInputs();
@@ -201,10 +206,18 @@ function generateTypingsWithEditor(mode) {
 	const storedInputs = readTypingStamp();
 	if (missingBefore.length === 0 && storedInputs?.fingerprint === inputs.fingerprint) {
 		console.log("Puerts: Typing is up to date (reflection inputs unchanged); skipping editor launch.");
+		emitTypingResult("skipped", { reason: "up-to-date", mode, fingerprint: inputs.fingerprint });
 		return;
 	}
-	if (mode === "generated" && inputs.newestNativeHeader > fs.statSync(editorReceipt).mtimeMs + 1000) {
+	if (mode === "generate-project-files" && inputs.newestNativeHeader > fs.statSync(editorReceipt).mtimeMs + 1000) {
 		console.log(`Puerts: Typing refresh deferred: native headers are newer than the existing Editor build (${editorReceipt}). Build ${projectName}Editor; its post-build step will refresh Typing.`);
+		emitTypingResult("deferred", {
+			reason: "editor-build-stale",
+			mode,
+			editorReceipt,
+			newestNativeHeaderUtc: new Date(inputs.newestNativeHeader).toISOString(),
+			fingerprint: inputs.fingerprint,
+		});
 		return;
 	}
 
@@ -262,17 +275,27 @@ function generateTypingsWithEditor(mode) {
 				: `exit code ${result.status}`;
 			console.error(`Puerts: Typing generation failed (${reason}). Editor log: ${logPath}`);
 			printLogTail(logPath);
+			emitTypingResult("failed", { reason: "generator-failed", mode, error: reason, editorLog: logPath });
 			process.exit(1);
 		}
 	} else if (!refreshed) {
 		console.error(`Puerts: Puerts.Gen exited with 0 but Typing was not refreshed (${missingFiles.length > 0 ? "missing: " + missingFiles.join(", ") : "files were not rewritten"}). Editor log: ${logPath}`);
 		printLogTail(logPath);
+		emitTypingResult("failed", { reason: "declarations-not-refreshed", mode, error: "declarations-not-refreshed", editorLog: logPath });
 		process.exit(1);
 	}
 
 	const updatedAt = new Date(newestWriteTime).toISOString();
 	fs.writeFileSync(typingStamp, JSON.stringify({ fingerprint: inputs.fingerprint, updatedAt }) + "\n");
 	console.log(`Puerts: TypeScript declarations refreshed incrementally (${declarationFiles.length} declaration files, latest write ${updatedAt}) in ${typingDirectory}. Editor log: ${logPath}`);
+	emitTypingResult("succeeded", {
+		mode,
+		fileCount: declarationFiles.length,
+		latestWriteUtc: updatedAt,
+		typingDirectory,
+		editorLog: logPath,
+		fingerprint: inputs.fingerprint,
+	});
 }
 
 const packageLockTime = fs.existsSync(packageLockFile) ? fs.statSync(packageLockFile).mtimeMs : 0;
@@ -312,5 +335,5 @@ if (needsBuild) {
 }
 
 if (generateTypings || isAfterBuild) {
-	generateTypingsWithEditor(generateTypings ? "generated" : "after-build");
+	generateTypingsWithEditor(generateTypings ? "generate-project-files" : "after-build");
 }

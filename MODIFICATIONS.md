@@ -55,6 +55,9 @@ the V8 copyright and license notice required by that distribution.
   are newer than the Editor build, and otherwise runs the incremental
   `Puerts.Gen EXIT` path, verifies files under `Scripts/Typing` were rewritten,
   records the fingerprint, and cleans up the editor process.
+  The helper emits a single-line `Puerts RESULT_JSON: {...}` result on stdout
+  for succeeded, skipped, deferred and failed Typing outcomes; `GenerateProjectFiles`
+  echoes it with the rest of UBT output so agents can consume it directly.
 - `Puerts.uplugin` declares `PreBuildSteps` that run
   `Scripts/BootstrapScripts.cjs` before every target build. The helper runs
   `npm ci` when dependencies are missing/stale and `npm run build` when the

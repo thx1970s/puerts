@@ -52,7 +52,9 @@ fork 在 ModularStudio 仓库中带有参考实现，但使用该插件的项目
 - `Puerts.uplugin` 声明 `PreBuildSteps`，每次构建目标前（包括 `BuildCookRun` 的 Build 阶段）运行 `Scripts/BootstrapScripts.cjs`。它还声明 `PostBuildSteps`：Editor 目标构建完成后以 `--after-build Editor` 运行 helper，只在反射指纹变化时刷新 Typing。当 `node_modules` 缺失或已安装锁过期时，helper 运行 `npm ci`；当生成物缺失、源码清单变化或输入比 stamp 新时，helper 运行 `npm run build`。
 - helper 重建后，Vite 更新 stamp。UBT 通过 `ExternalDependencies` 使 makefile 失效并重新评估 `Puerts.Build.cs`，在 Stage 之前把当前 JavaScript 文件清单写入 target receipt。因此新增、修改或删除 TS 模块都不需要刷新工程，也不需要在打包前手动运行 npm。
 
-日常迭代时，开发者仍可在 `Scripts/` 中运行 `npm run dev` 进行监听构建供编辑器热重载。反射输入变化且 Editor 构建有效时，`GeneratedProject` 会增量刷新声明；Editor 编译完成后由 post-build 钩子针对反射变化刷新声明。在编辑器中执行 `Puerts.Gen FULL` 仍可作为显式全量重建。这些是编辑器/开发便利，不是额外的构建前置条件。
+每次 helper 评估 Typing（`--generate-typings` 或 `--after-build Editor`）时，都会向标准输出打印一行 `Puerts RESULT_JSON: {...}`。其中包含 `phase`、`status`（`succeeded`、`skipped`、`deferred` 或 `failed`）、`mode`、`reason`、指纹、声明数量、最新写入时间和适用的编辑器日志路径，agent 可直接从命令输出读取结果而无需打开日志。
+
+日常迭代时，开发者仍可在 `Scripts/` 中运行 `npm run dev` 进行监听构建供编辑器热重载。反射输入变化且 Editor 构建有效时，`GenerateProjectFiles` 会增量刷新声明；Editor 编译完成后由 post-build 钩子针对反射变化刷新声明。在编辑器中执行 `Puerts.Gen FULL` 仍可作为显式全量重建。这些是编辑器/开发便利，不是额外的构建前置条件。
 
 ## 运行时契约
 
