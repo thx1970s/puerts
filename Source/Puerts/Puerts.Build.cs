@@ -35,6 +35,20 @@ public class Puerts : ModuleRules
                     RuntimeDependencies.Add("$(ProjectDir)/" + RelativePath, StagedFileType.NonUFS);
                 }
             }
+
+            // UBT evaluates this module while refreshing project files. Generate the
+            // project-root editor workspace from the plugin template there, without
+            // involving the project's RefreshProject wrappers or automation commands.
+            string WorkspaceTemplate = Path.Combine(PluginDirectory, "Resources", "ModularStudio.code-workspace");
+            string WorkspaceFile = Path.Combine(ProjectDirectory, "ModularStudio.code-workspace");
+            if (File.Exists(WorkspaceTemplate))
+            {
+                string WorkspaceContent = File.ReadAllText(WorkspaceTemplate);
+                if (!File.Exists(WorkspaceFile) || File.ReadAllText(WorkspaceFile) != WorkspaceContent)
+                {
+                    File.WriteAllText(WorkspaceFile, WorkspaceContent);
+                }
+            }
         }
         
         if (Target.bBuildEditor == true)

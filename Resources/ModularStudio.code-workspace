@@ -1,0 +1,65 @@
+{
+	"folders": [
+		{
+			"name": "ModularStudio Scripts",
+			"path": "Scripts"
+		}
+	],
+	"settings": {
+		"typescript.tsdk": "Scripts/node_modules/typescript/lib",
+		"typescript.enablePromptUseWorkspaceTsdk": true,
+		"files.exclude": {
+			"node_modules": true,
+			"Typing": true,
+			"JavaScript": true
+		},
+		"search.exclude": {
+			"node_modules": true,
+			"Typing": true,
+			"JavaScript": true
+		},
+		"files.watcherExclude": {
+			"**/node_modules/**": true,
+			"**/Typing/**": true,
+			"**/JavaScript/**": true
+		}
+	},
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "Scripts: type-check",
+				"type": "shell",
+				"command": "npm run type-check",
+				"options": {
+					"cwd": "${workspaceFolder:ModularStudio Scripts}"
+				},
+				"group": {
+					"kind": "build",
+					"isDefault": true
+				},
+				"problemMatcher": "$tsc"
+			},
+			{
+				"label": "Scripts: build",
+				"type": "shell",
+				"command": "npm run build",
+				"options": {
+					"cwd": "${workspaceFolder:ModularStudio Scripts}"
+				},
+				"group": "build",
+				"problemMatcher": []
+			},
+			{
+				"label": "Scripts: watch",
+				"type": "shell",
+				"command": "npm run dev",
+				"options": {
+					"cwd": "${workspaceFolder:ModularStudio Scripts}"
+				},
+				"isBackground": true,
+				"problemMatcher": []
+			}
+		]
+	}
+}
