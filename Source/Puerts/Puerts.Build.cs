@@ -130,14 +130,21 @@ public class Puerts : ModuleRules
             {
                 System.IO.StreamReader StandardOutput = (System.IO.StreamReader)ProcessType.GetProperty("StandardOutput").GetValue(NodeProcess);
                 System.IO.StreamReader StandardError = (System.IO.StreamReader)ProcessType.GetProperty("StandardError").GetValue(NodeProcess);
-                System.Threading.Tasks.Task<string> StandardOutputTask = StandardOutput.ReadToEndAsync();
-                System.Threading.Tasks.Task<string> StandardErrorTask = StandardError.ReadToEndAsync();
-                ProcessType.GetMethod("WaitForExit", System.Type.EmptyTypes).Invoke(NodeProcess, null);
-                string Output = (StandardOutputTask.GetAwaiter().GetResult() + "\n" + StandardErrorTask.GetAwaiter().GetResult()).Trim();
-                if (Output.Length > 0)
+                System.Threading.Thread StandardOutputThread = new System.Threading.Thread(() => PumpNodeOutput(StandardOutput));
+                System.Threading.Thread StandardErrorThread = new System.Threading.Thread(() => PumpNodeOutput(StandardError));
+                StandardOutputThread.IsBackground = true;
+                StandardErrorThread.IsBackground = true;
+                StandardOutputThread.Start();
+                StandardErrorThread.Start();
+                DateTime StartedAt = DateTime.UtcNow;
+                System.Reflection.MethodInfo WaitWithTimeout = ProcessType.GetMethod("WaitForExit", new System.Type[] { typeof(int) });
+                while (!(bool)WaitWithTimeout.Invoke(NodeProcess, new object[] { 10000 }))
                 {
-                    Console.WriteLine(Output);
+                    Console.WriteLine($"Puerts: Scripts/Typing preparation still running ({Math.Round((DateTime.UtcNow - StartedAt).TotalSeconds)}s)...");
                 }
+                ProcessType.GetMethod("WaitForExit", System.Type.EmptyTypes).Invoke(NodeProcess, null);
+                StandardOutputThread.Join();
+                StandardErrorThread.Join();
                 int ExitCode = (int)ProcessType.GetProperty("ExitCode").GetValue(NodeProcess);
                 if (ExitCode != 0)
                 {
@@ -156,6 +163,21 @@ public class Puerts : ModuleRules
         catch (Exception Exception)
         {
             throw new BuildException($"Failed to run Puerts script bootstrap. Ensure Node.js/npm is installed and available on PATH. {Exception.Message}");
+        }
+    }
+
+    private static void PumpNodeOutput(System.IO.StreamReader Reader)
+    {
+        try
+        {
+            string Line;
+            while ((Line = Reader.ReadLine()) != null)
+            {
+                Console.WriteLine(Line);
+            }
+        }
+        catch (IOException)
+        {
         }
     }
 

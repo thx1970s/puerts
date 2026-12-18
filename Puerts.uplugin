@@ -57,5 +57,16 @@
     "Mac": [
       "node \"$(PluginDir)/Scripts/BootstrapScripts.cjs\" \"$(ProjectDir)\" \"$(PluginDir)\""
     ]
+  },
+  "PostBuildSteps": {
+    "Win64": [
+      "node \"$(PluginDir)/Scripts/BootstrapScripts.cjs\" \"$(ProjectDir)\" \"$(PluginDir)\" \"$(EngineDir)\" --after-build \"$(TargetType)\""
+    ],
+    "Linux": [
+      "node \"$(PluginDir)/Scripts/BootstrapScripts.cjs\" \"$(ProjectDir)\" \"$(PluginDir)\" \"$(EngineDir)\" --after-build \"$(TargetType)\""
+    ],
+    "Mac": [
+      "node \"$(PluginDir)/Scripts/BootstrapScripts.cjs\" \"$(ProjectDir)\" \"$(PluginDir)\" \"$(EngineDir)\" --after-build \"$(TargetType)\""
+    ]
   }
 }

@@ -50,11 +50,11 @@ the V8 copyright and license notice required by that distribution.
   `RuntimeDependencies`, and registers the generated build stamp in
   `ExternalDependencies`. During project generation it also invokes
   `Scripts/BootstrapScripts.cjs` so a fresh checkout gets `node_modules` and
-  initial generated JS. With `--generate-typings`, the helper uses an existing
-  Editor build to run `Puerts.Gen FULL EXIT`, verifies that files under
-  `Scripts/Typing` were rewritten, and cleans up the editor process. Without an
-  Editor build it reports the skip and instructs the developer to build first;
-  failed or unrefreshed declaration generation fails origin project generation.
+  initial generated JS. With `--generate-typings`, the helper fingerprints
+  reflection inputs, skips when Typing is current, defers when native headers
+  are newer than the Editor build, and otherwise runs the incremental
+  `Puerts.Gen EXIT` path, verifies files under `Scripts/Typing` were rewritten,
+  records the fingerprint, and cleans up the editor process.
 - `Puerts.uplugin` declares `PreBuildSteps` that run
   `Scripts/BootstrapScripts.cjs` before every target build. The helper runs
   `npm ci` when dependencies are missing/stale and `npm run build` when the
@@ -64,6 +64,10 @@ the V8 copyright and license notice required by that distribution.
   `Puerts.Build.cs`, and writes the updated JS list to the target receipt
   before staging. Adding or removing a TS module therefore requires neither
   project regeneration nor a project-specific packaging override.
+- `PostBuildSteps` call the same helper with `--after-build Editor`. When an
+  Editor compile finishes, Typing is refreshed incrementally only if the
+  reflection-input fingerprint changed; non-reflection C++ changes do not
+  trigger declaration generation.
 - The C# Unreal Header Tool plugin was renamed from
   `CSharpParamDefaultValueMetas` to `PuertsGen`; its build output stays under
   the plugin's own `Intermediate/UnrealBuildTool/Plugins/PuertsGen`.

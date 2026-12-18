@@ -48,11 +48,11 @@ fork 在 ModularStudio 仓库中带有参考实现，但使用该插件的项目
 项目不需要在 UAT 打包命令里运行 npm；插件通过 UBT 负责脚本构建：
 
 - `Puerts.Build.cs` 在 UBT 生成工程文件期间初始化工作区、写出项目根目录的 `<ProjectName>.code-workspace`、把当前 `Scripts/JavaScript` 文件登记为 NonUFS `RuntimeDependencies`，并把 build stamp 登记到 `ModuleRules.ExternalDependencies`。
-- 同一次工程生成中，fork 会以 `--generate-typings` 调用 `Scripts/BootstrapScripts.cjs`。若项目已有 `<ProjectName>Editor.target` 且 `UnrealEditor-Cmd.exe` 可用，helper 运行 `Puerts.Gen FULL EXIT`，核验运行后 `Scripts/Typing` 下的声明确实被重写，并清理编辑器进程。若尚无 Editor 构建，它打印明确的跳过说明并要求先构建再重跑工程生成；声明生成失败或未刷新则工程生成失败。
-- `Puerts.uplugin` 声明 `PreBuildSteps`，每次构建目标前（包括 `BuildCookRun` 的 Build 阶段）运行 `Scripts/BootstrapScripts.cjs`。当 `node_modules` 缺失或已安装锁过期时，helper 运行 `npm ci`；当生成物缺失、源码清单变化或输入比 stamp 新时，helper 运行 `npm run build`。
+- 同一次工程生成中，fork 会以 `--generate-typings` 调用 `Scripts/BootstrapScripts.cjs`。helper 为反射输入（`.h`、`.hpp`、`.inl`、`.uasset`、`.umap`）计算指纹：已有生成文件且指纹未变时跳过编辑器；原生头文件新于已有 `<ProjectName>Editor.target` 时，不使用旧二进制生成，而是延后并提示先构建 Editor；其余情况运行增量 `Puerts.Gen EXIT`（不再使用 `FULL`），核验 `Scripts/Typing` 声明确实被重写、记录指纹并清理编辑器进程。无 Editor 构建时输出明确跳过；声明生成失败或未刷新则工程生成失败。
+- `Puerts.uplugin` 声明 `PreBuildSteps`，每次构建目标前（包括 `BuildCookRun` 的 Build 阶段）运行 `Scripts/BootstrapScripts.cjs`。它还声明 `PostBuildSteps`：Editor 目标构建完成后以 `--after-build Editor` 运行 helper，只在反射指纹变化时刷新 Typing。当 `node_modules` 缺失或已安装锁过期时，helper 运行 `npm ci`；当生成物缺失、源码清单变化或输入比 stamp 新时，helper 运行 `npm run build`。
 - helper 重建后，Vite 更新 stamp。UBT 通过 `ExternalDependencies` 使 makefile 失效并重新评估 `Puerts.Build.cs`，在 Stage 之前把当前 JavaScript 文件清单写入 target receipt。因此新增、修改或删除 TS 模块都不需要刷新工程，也不需要在打包前手动运行 npm。
 
-日常迭代时，开发者仍可在 `Scripts/` 中运行 `npm run dev` 进行监听构建供编辑器热重载。已有 Editor 构建时，`GeneratedProject` 会刷新声明；在编辑器中执行 `Puerts.Gen FULL` 仍可作为显式备用方式。这些是编辑器/开发便利，不是额外的构建前置条件。
+日常迭代时，开发者仍可在 `Scripts/` 中运行 `npm run dev` 进行监听构建供编辑器热重载。反射输入变化且 Editor 构建有效时，`GeneratedProject` 会增量刷新声明；Editor 编译完成后由 post-build 钩子针对反射变化刷新声明。在编辑器中执行 `Puerts.Gen FULL` 仍可作为显式全量重建。这些是编辑器/开发便利，不是额外的构建前置条件。
 
 ## 运行时契约
 

@@ -4,6 +4,7 @@
 "use strict";
 
 const { spawnSync } = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -11,9 +12,15 @@ const projectDirectory = process.argv[2] ? path.resolve(process.argv[2]) : null;
 const pluginDirectory = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const engineDirectory = process.argv[4] && !process.argv[4].startsWith("--") ? path.resolve(process.argv[4]) : null;
 const generateTypings = process.argv.includes("--generate-typings");
+const afterBuildIndex = process.argv.indexOf("--after-build");
+const afterBuildTargetType = afterBuildIndex >= 0 ? (process.argv[afterBuildIndex + 1] ?? "") : null;
+const isAfterBuild = afterBuildIndex >= 0;
 if (!projectDirectory || !pluginDirectory) {
-	console.error("Usage: node BootstrapScripts.cjs <ProjectDirectory> <PluginDirectory> [EngineDirectory] [--generate-typings]");
+	console.error("Usage: node BootstrapScripts.cjs <ProjectDirectory> <PluginDirectory> [EngineDirectory] [--generate-typings | --after-build <TargetType>]");
 	process.exit(2);
+}
+if (isAfterBuild && afterBuildTargetType.toLowerCase() !== "editor") {
+	process.exit(0);
 }
 
 const scriptsDirectory = path.join(projectDirectory, "Scripts");
@@ -28,6 +35,9 @@ const packageLockFile = path.join(scriptsDirectory, "package-lock.json");
 const outputDirectory = path.join(scriptsDirectory, "JavaScript");
 const mainJavaScript = path.join(outputDirectory, "Main.js");
 const buildStamp = path.join(outputDirectory, ".puerts-build-stamp");
+const typingDirectory = path.join(scriptsDirectory, "Typing");
+const typingStamp = path.join(typingDirectory, ".puerts-typing-inputs.json");
+const requiredTypingFiles = ["ue/ue.d.ts", "ue/ue_bp.d.ts", "cpp/index.d.ts"];
 
 function newestWriteTime(directory, filter, latest = 0) {
 	if (!fs.existsSync(directory)) {
@@ -121,19 +131,80 @@ function printLogTail(logPath) {
 	}
 }
 
-function generateTypingsWithEditor() {
+function collectTypingInputs() {
+	const hash = crypto.createHash("sha256");
+	let newestNativeHeader = 0;
+	const excludedDirectories = new Set([
+		".git", "Binaries", "Intermediate", "Saved", "DerivedDataCache",
+		"node_modules", "Scripts", "Typing", "JavaScript", "dist", "ThirdParty",
+	]);
+	const nativeExtensions = new Set([".h", ".hpp", ".inl"]);
+	const contentExtensions = new Set([".uasset", ".umap"]);
+	function walk(directory) {
+		for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+			const entryPath = path.join(directory, entry.name);
+			if (entry.isDirectory()) {
+				if (!excludedDirectories.has(entry.name)) {
+					walk(entryPath);
+				}
+				continue;
+			}
+			if (!entry.isFile()) {
+				continue;
+			}
+			const extension = path.extname(entry.name).toLowerCase();
+			if (!nativeExtensions.has(extension) && !contentExtensions.has(extension)) {
+				continue;
+			}
+			const stat = fs.statSync(entryPath);
+			hash.update(path.relative(projectDirectory, entryPath).replaceAll("\\", "/"));
+			hash.update(`\0${stat.size}\0${stat.mtimeMs}\n`);
+			if (nativeExtensions.has(extension)) {
+				newestNativeHeader = Math.max(newestNativeHeader, stat.mtimeMs);
+			}
+		}
+	}
+	walk(projectDirectory);
+	return { fingerprint: hash.digest("hex"), newestNativeHeader };
+}
+
+function readTypingStamp() {
+	if (!fs.existsSync(typingStamp)) {
+		return null;
+	}
+	try {
+		return JSON.parse(fs.readFileSync(typingStamp, "utf8"));
+	} catch {
+		return null;
+	}
+}
+
+function generateTypingsWithEditor(mode) {
 	const projectFiles = fs.readdirSync(projectDirectory).filter(name => name.endsWith(".uproject"));
 	const projectFile = projectFiles.length === 1
 		? path.join(projectDirectory, projectFiles[0])
 		: path.join(projectDirectory, path.basename(projectDirectory) + ".uproject");
 	const projectName = path.basename(projectFile, ".uproject");
 	const editorReceipt = path.join(projectDirectory, "Binaries", "Win64", projectName + "Editor.target");
+	const engineRoot = engineDirectory && path.basename(engineDirectory).toLowerCase() === "engine"
+		? path.dirname(engineDirectory)
+		: engineDirectory;
 	const editorExecutable = engineDirectory
-		? path.join(engineDirectory, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe")
+		? path.join(engineRoot, "Engine", "Binaries", "Win64", "UnrealEditor-Cmd.exe")
 		: null;
-	const typingDirectory = path.join(scriptsDirectory, "Typing");
 	if (!engineDirectory || !editorExecutable || !fs.existsSync(editorExecutable) || !fs.existsSync(editorReceipt)) {
 		console.log(`Puerts: Typing refresh skipped because no built Editor was found (${editorReceipt}). Build ${projectName}Editor, then run GeneratedProject again.`);
+		return;
+	}
+	const inputs = collectTypingInputs();
+	const missingBefore = requiredTypingFiles.filter(file => !fs.existsSync(path.join(typingDirectory, file)));
+	const storedInputs = readTypingStamp();
+	if (missingBefore.length === 0 && storedInputs?.fingerprint === inputs.fingerprint) {
+		console.log("Puerts: Typing is up to date (reflection inputs unchanged); skipping editor launch.");
+		return;
+	}
+	if (mode === "generated" && inputs.newestNativeHeader > fs.statSync(editorReceipt).mtimeMs + 1000) {
+		console.log(`Puerts: Typing refresh deferred: native headers are newer than the existing Editor build (${editorReceipt}). Build ${projectName}Editor; its post-build step will refresh Typing.`);
 		return;
 	}
 
@@ -142,7 +213,7 @@ function generateTypingsWithEditor() {
 	fs.mkdirSync(logDirectory, { recursive: true });
 	const argumentsList = [
 		projectFile,
-		"-ExecCmds=Puerts.Gen FULL EXIT",
+		"-ExecCmds=Puerts.Gen EXIT",
 		"-Unattended",
 		"-NoSplash",
 		"-NoSound",
@@ -150,7 +221,7 @@ function generateTypingsWithEditor() {
 		"-StdOut",
 		"-FullStdOutLogOutput",
 	];
-	console.log("Puerts: generating TypeScript declarations (Puerts.Gen FULL)...");
+	console.log("Puerts: refreshing TypeScript declarations (incremental Puerts.Gen)...");
 	const startedAt = Date.now();
 	const logFd = fs.openSync(logPath, "w");
 	let result;
@@ -164,8 +235,7 @@ function generateTypingsWithEditor() {
 		fs.closeSync(logFd);
 	}
 
-	const requiredFiles = ["ue/ue.d.ts", "ue/ue_bp.d.ts", "cpp/index.d.ts"];
-	const missingFiles = requiredFiles.filter(file => !fs.existsSync(path.join(typingDirectory, file)));
+	const missingFiles = requiredTypingFiles.filter(file => !fs.existsSync(path.join(typingDirectory, file)));
 	const declarationFiles = fs.existsSync(typingDirectory)
 		? fs.readdirSync(typingDirectory, { recursive: true, withFileTypes: true })
 			.filter(entry => entry.isFile() && entry.name.endsWith(".d.ts"))
@@ -195,13 +265,14 @@ function generateTypingsWithEditor() {
 			process.exit(1);
 		}
 	} else if (!refreshed) {
-		console.error(`Puerts: Puerts.Gen FULL exited with 0 but Typing was not refreshed (${missingFiles.length > 0 ? "missing: " + missingFiles.join(", ") : "files were not rewritten"}). Editor log: ${logPath}`);
+		console.error(`Puerts: Puerts.Gen exited with 0 but Typing was not refreshed (${missingFiles.length > 0 ? "missing: " + missingFiles.join(", ") : "files were not rewritten"}). Editor log: ${logPath}`);
 		printLogTail(logPath);
 		process.exit(1);
 	}
 
 	const updatedAt = new Date(newestWriteTime).toISOString();
-	console.log(`Puerts: Typing refreshed (${declarationFiles.length} declaration files, latest write ${updatedAt}) in ${typingDirectory}. Editor log: ${logPath}`);
+	fs.writeFileSync(typingStamp, JSON.stringify({ fingerprint: inputs.fingerprint, updatedAt }) + "\n");
+	console.log(`Puerts: TypeScript declarations refreshed incrementally (${declarationFiles.length} declaration files, latest write ${updatedAt}) in ${typingDirectory}. Editor log: ${logPath}`);
 }
 
 const packageLockTime = fs.existsSync(packageLockFile) ? fs.statSync(packageLockFile).mtimeMs : 0;
@@ -240,6 +311,6 @@ if (needsBuild) {
 	console.log("Puerts: Scripts runtime is up to date.");
 }
 
-if (generateTypings) {
-	generateTypingsWithEditor();
+if (generateTypings || isAfterBuild) {
+	generateTypingsWithEditor(generateTypings ? "generated" : "after-build");
 }
