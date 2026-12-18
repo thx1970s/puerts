@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="CSharpParamDefaultValueMetas.ubtplugin.csproj.props" Condition="Exists('CSharpParamDefaultValueMetas.ubtplugin.csproj.props')" />
+  <Import Project="PuertsGen.ubtplugin.csproj.props" Condition="Exists('PuertsGen.ubtplugin.csproj.props')" />
   <Import Project="$(EngineDir)\Source\Programs\Shared\UnrealEngine.csproj.props" />
   <Import Project="DotNetTarget.csproj.props" />
 
@@ -16,15 +16,15 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     <Configurations>Debug;Release;Development</Configurations>
-    <RootNamespace>CSharpParamDefaultValueMetas</RootNamespace>
-    <AssemblyName>CSharpParamDefaultValueMetas</AssemblyName>
+    <RootNamespace>PuertsGen</RootNamespace>
+    <AssemblyName>PuertsGen</AssemblyName>
     <!-- Keep the UBT plugin assembly inside this plugin, rooted at its own directory. Do not walk up
          to the host project root: this plugin can be nested at any depth below Plugins (for example
          Plugins/MarketPlace/Puerts), and that depth is not part of this repository's contract.
          MSBuildProjectDirectory keeps the path lexical when the plugin is symlinked (macOS), and
          NormalizeDirectory folds the ".." segments because UBT's up-to-date check rejects a pattern
          with ".." in the middle. -->
-    <OutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..', 'Intermediate', 'UnrealBuildTool', 'Plugins', 'CSharpParamDefaultValueMetas'))</OutputPath>
+    <OutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..', 'Intermediate', 'UnrealBuildTool', 'Plugins', 'PuertsGen'))</OutputPath>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DebugType>pdbonly</DebugType>
     <Nullable>enable</Nullable>

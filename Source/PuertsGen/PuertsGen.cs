@@ -18,15 +18,15 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using EpicGames.Core;
 
-namespace CSharpParamDefaultValueMetas
+namespace PuertsGen
 {
     [UnrealHeaderTool]
-    class CSharpParamDefaultValueMetas
+    class PuertsGen
     {
         [UhtExporter(Name = "Puerts", Description = "Puerts Default Values Collector", Options = UhtExporterOptions.Default, ModuleName = "JsEnv")]
         private static void UnLuaDefaultParamCollectorUbtPluginExporter(IUhtExportFactory factory)
         {
-            var paramDefaultValueMetas = new CSharpParamDefaultValueMetas(factory);
+            var paramDefaultValueMetas = new PuertsGen(factory);
             
             paramDefaultValueMetas.Generate();
             
@@ -42,7 +42,7 @@ namespace CSharpParamDefaultValueMetas
         private BorrowStringBuilder BSB;
         private StringBuilder GeneratedContentBuilder => BSB.StringBuilder;
 
-        public CSharpParamDefaultValueMetas(IUhtExportFactory factory)
+        public PuertsGen(IUhtExportFactory factory)
         {
             Factory = factory;
             BSB = new BorrowStringBuilder(StringBuilderCache.Big);
