@@ -29,12 +29,18 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
 - `Source/Puerts/Public/PuertsScriptSubsystem.h` 增加 `UPuertsScriptSubsystem`：
   一个持有 `FJsEnv`、启动 `Main` 并在编辑器中热重载生成 JS 的 `UGameInstanceSubsystem`。
   `Puerts` 模块加载阶段改为 `Default`。
-- `Source/Puerts/Puerts.Build.cs` 用 `Resources/` 下的受控模板生成项目根目录的
-  `ModularStudio.code-workspace`。在 UBT 生成工程文件期间，它还会初始化项目的
-  `Scripts/` 工作区：缺少 `node_modules` 或锁状态过期时运行 `npm ci`；
-  `Scripts/JavaScript/Main.js` 缺失或旧于 TS 源码、配置、复制运行时则运行
-  `npm run build`。它有意不把生成的 JS 逐文件枚举进 UBT receipt：
-  逐文件登记会导致每新增一个 TS 模块都必须重新生成工程。
+- `Source/Puerts/Puerts.Build.cs` 用 `Resources/ModularStudio.code-workspace`
+  模板生成项目根目录的 `ModularStudio.code-workspace`，把当前的
+  `Scripts/JavaScript` 文件枚举为 NonUFS `RuntimeDependencies`，并把生成的
+  build stamp 登记为 `ExternalDependencies`。生成工程文件时它还会调用
+  `Scripts/BootstrapScripts.cjs`，为 fresh checkout 安装依赖并完成初次 JS 构建。
+- `Puerts.uplugin` 声明 `PreBuildSteps`，每次构建目标前运行
+  `Scripts/BootstrapScripts.cjs`。该脚本在缺少依赖或锁过期时运行 `npm ci`，
+  在 build stamp 或源码清单过期时运行 `npm run build`。Vite 把 TS 源码清单写入
+  build stamp；helper 重建后 stamp 变化，UBT 通过 `ExternalDependencies` 使
+  makefile 失效并重新评估 `Puerts.Build.cs`，在 Stage 前把最新的 JS 清单写入
+  target receipt。因此新增或删除 TS 模块既不需要重新生成工程，也不需要项目级
+  打包路径覆盖配置。
 - C# Unreal Header Tool 插件从 `CSharpParamDefaultValueMetas` 改名为 `PuertsGen`，
   构建输出保留在插件自己的 `Intermediate/UnrealBuildTool/Plugins/PuertsGen`。
 - 插件根的 `Binaries`、`Intermediate`、`Saved` 及生成的工作区文件在 fork 分支中忽略。

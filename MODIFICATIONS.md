@@ -42,13 +42,21 @@ the V8 copyright and license notice required by that distribution.
   hot-reloads generated JS in the editor. The `Puerts` module now loads in the
   `Default` phase.
 - `Source/Puerts/Puerts.Build.cs` writes the project-root
-  `ModularStudio.code-workspace` from the tracked template under `Resources/`.
-  During UBT project generation it also bootstraps the project's `Scripts/`
-  workspace: it runs `npm ci` when `node_modules` is absent or its lock state
-  is stale, and `npm run build` when `Scripts/JavaScript/Main.js` is missing or
-  older than the TS sources, config, or copied runtime. It deliberately does
-  not enumerate generated JS into the UBT receipt; per-file registration would
-  require project regeneration whenever a new TS module is added.
+  `ModularStudio.code-workspace` from `Resources/ModularStudio.code-workspace`,
+  enumerates the current `Scripts/JavaScript` files as NonUFS
+  `RuntimeDependencies`, and registers the generated build stamp in
+  `ExternalDependencies`. During project generation it also invokes
+  `Scripts/BootstrapScripts.cjs` so a fresh checkout gets `node_modules` and
+  initial generated JS.
+- `Puerts.uplugin` declares `PreBuildSteps` that run
+  `Scripts/BootstrapScripts.cjs` before every target build. The helper runs
+  `npm ci` when dependencies are missing/stale and `npm run build` when the
+  generated stamp or source inventory is outdated. Vite's build stamp records
+  the TS source list; when the helper rebuilds, the stamp changes, UBT
+  invalidates the makefile through `ExternalDependencies`, re-evaluates
+  `Puerts.Build.cs`, and writes the updated JS list to the target receipt
+  before staging. Adding or removing a TS module therefore requires neither
+  project regeneration nor a project-specific packaging override.
 - The C# Unreal Header Tool plugin was renamed from
   `CSharpParamDefaultValueMetas` to `PuertsGen`; its build output stays under
   the plugin's own `Intermediate/UnrealBuildTool/Plugins/PuertsGen`.
