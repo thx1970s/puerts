@@ -140,7 +140,7 @@ public class Puerts : ModuleRules
                 System.Reflection.MethodInfo WaitWithTimeout = ProcessType.GetMethod("WaitForExit", new System.Type[] { typeof(int) });
                 while (!(bool)WaitWithTimeout.Invoke(NodeProcess, new object[] { 10000 }))
                 {
-                    Console.WriteLine($"Puerts: Scripts/Typing preparation still running ({Math.Round((DateTime.UtcNow - StartedAt).TotalSeconds)}s)...");
+                    WriteConsoleLine($"Puerts: Scripts/Typing preparation still running ({Math.Round((DateTime.UtcNow - StartedAt).TotalSeconds)}s)...");
                 }
                 ProcessType.GetMethod("WaitForExit", System.Type.EmptyTypes).Invoke(NodeProcess, null);
                 StandardOutputThread.Join();
@@ -173,12 +173,19 @@ public class Puerts : ModuleRules
             string Line;
             while ((Line = Reader.ReadLine()) != null)
             {
-                Console.WriteLine(Line);
+                WriteConsoleLine(Line);
             }
         }
         catch (IOException)
         {
         }
+    }
+
+    private static void WriteConsoleLine(string Line)
+    {
+        System.Type ConsoleType = System.Type.GetType("System.Console, System.Console", true);
+        System.Reflection.MethodInfo WriteLine = ConsoleType.GetMethod("WriteLine", new System.Type[] { typeof(string) });
+        WriteLine.Invoke(null, new object[] { Line });
     }
 
     private static string ResolveEngineDirectory()
