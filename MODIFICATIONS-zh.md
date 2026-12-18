@@ -3,7 +3,8 @@
 [English](MODIFICATIONS.md) | [中文](MODIFICATIONS-zh.md)
 
 本分支是 [Tencent/puerts](https://github.com/Tencent/puerts) 的插件根目录修改版
-fork，针对 Unreal Engine 5.9 适配，为 ModularStudio 项目维护。它不是腾讯官方发行版，也不代表腾讯背书。
+fork，针对 Unreal Engine 5.9 适配，由 ModularStudio 项目维护，可供任意 Unreal 项目使用。
+它不是腾讯官方发行版，也不代表腾讯背书。
 
 ## 署名与许可
 
@@ -29,8 +30,8 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
 - `Source/Puerts/Public/PuertsScriptSubsystem.h` 增加 `UPuertsScriptSubsystem`：
   一个持有 `FJsEnv`、启动 `Main` 并在编辑器中热重载生成 JS 的 `UGameInstanceSubsystem`。
   `Puerts` 模块加载阶段改为 `Default`。
-- `Source/Puerts/Puerts.Build.cs` 用 `Resources/ModularStudio.code-workspace`
-  模板生成项目根目录的 `ModularStudio.code-workspace`，把当前的
+- `Source/Puerts/Puerts.Build.cs` 用 `Resources/Scripts.code-workspace`
+  模板生成项目根目录的 `<ProjectName>.code-workspace`，把当前的
   `Scripts/JavaScript` 文件枚举为 NonUFS `RuntimeDependencies`，并把生成的
   build stamp 登记为 `ExternalDependencies`。生成工程文件时它还会调用
   `Scripts/BootstrapScripts.cjs`，为 fresh checkout 安装依赖并完成初次 JS 构建。
@@ -45,5 +46,5 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
   构建输出保留在插件自己的 `Intermediate/UnrealBuildTool/Plugins/PuertsGen`。
 - 插件根的 `Binaries`、`Intermediate`、`Saved` 及生成的工作区文件在 fork 分支中忽略。
 
-这些改动面向 ModularStudio 使用的 Win64 Unreal Engine 5.9 构建；
+这些改动面向 Win64 Unreal Engine 5.9，并在 ModularStudio 项目中验证；
 上游 Puerts 支持的其他平台未在本 fork 中验证。

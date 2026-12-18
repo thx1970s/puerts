@@ -3,8 +3,9 @@
 [English](MODIFICATIONS.md) | [中文](MODIFICATIONS-zh.md)
 
 This branch is a modified, plugin-root fork of [Tencent/puerts](https://github.com/Tencent/puerts),
-adapted for Unreal Engine 5.9 and maintained for the ModularStudio project.
-It is not an official Tencent release and Tencent does not endorse it.
+adapted for Unreal Engine 5.9 and maintained by the ModularStudio project for use in
+any Unreal project. It is not an official Tencent release and Tencent does not
+endorse it.
 
 ## Attribution and license
 
@@ -42,7 +43,7 @@ the V8 copyright and license notice required by that distribution.
   hot-reloads generated JS in the editor. The `Puerts` module now loads in the
   `Default` phase.
 - `Source/Puerts/Puerts.Build.cs` writes the project-root
-  `ModularStudio.code-workspace` from `Resources/ModularStudio.code-workspace`,
+  `<ProjectName>.code-workspace` from `Resources/Scripts.code-workspace`,
   enumerates the current `Scripts/JavaScript` files as NonUFS
   `RuntimeDependencies`, and registers the generated build stamp in
   `ExternalDependencies`. During project generation it also invokes
@@ -63,5 +64,6 @@ the V8 copyright and license notice required by that distribution.
 - Build outputs (`Binaries`, `Intermediate`, `Saved`) and generated workspace
   files are ignored in this plugin-root branch.
 
-These changes target the Win64 Unreal Engine 5.9 build used by ModularStudio.
-Other platforms supported by upstream Puerts were not validated on this fork.
+These changes target Win64 Unreal Engine 5.9 and were validated in the
+ModularStudio project. Other platforms supported by upstream Puerts were not
+validated on this fork.

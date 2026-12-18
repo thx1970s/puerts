@@ -1,22 +1,74 @@
-# ModularStudio Puerts fork (Unreal Engine 5.9)
+# Puerts fork for Unreal Engine 5.9
 
-This repository is a **modified fork of [Tencent/puerts](https://github.com/Tencent/puerts)**, adapted for Unreal Engine 5.9 and maintained on the `modularstudio` branch. It is not an official Tencent release.
+[English](README.md) | [中文](README-zh.md)
+
+This is a modified fork of [Tencent/puerts](https://github.com/Tencent/puerts) for Unreal Engine 5.9. It keeps the upstream BSD 3-Clause license and is not an official Tencent release. This manual explains what the fork adds and how an external Unreal project can consume the plugin.
 
 - Fork changes: [MODIFICATIONS.md](MODIFICATIONS.md)
-- Original Puerts license and third-party terms: [LICENSE](LICENSE)
+- Upstream license and third-party terms: [LICENSE](LICENSE)
 - Bundled V8 license: [ThirdParty/v8_9.4.146.24/LICENSE.v8](ThirdParty/v8_9.4.146.24/LICENSE.v8)
-- 中文说明：[README-zh.md](README-zh.md)
 
-## Bundled V8 (Win64)
+## Requirements
 
-The precompiled Win64 V8 payload needed by this plugin is checked into the fork; consumers do not download, install or build V8:
+- Unreal Engine 5.9 on Win64. This fork is validated only for the Win64 target; upstream platforms other than Win64 are not validated here.
+- Git with Git LFS, so the bundled V8 payload is materialized.
+- Node.js and npm on `PATH` on machines that generate project files or build a target. They are needed to build the project-owned TypeScript workspace; the plugin invokes them, not the developer or UAT command.
 
-- `ThirdParty/v8_9.4.146.24/Inc/`: V8 headers.
-- `ThirdParty/v8_9.4.146.24/Lib/Win64MD/wee8.lib`: static library for the packaged Game target.
-- `ThirdParty/v8_9.4.146.24/Lib/Win64DLL/`: `v8.dll`, `v8_libplatform.dll`, `v8_libbase.dll`, `zlib.dll` and their import libraries for the Editor target.
+The plugin itself is the repository root. It contains no project game module and does not require the host project to subclass a game instance or add a settings file.
 
-The libraries are stored with Git LFS. A clone with Git LFS support checks them out automatically; no separate V8 script, machine cache or environment variable is used. `Source/JsEnv/JsEnv.Build.cs` resolves V8 from `PluginDirectory/ThirdParty/v8_9.4.146.24`.
+## Add the plugin to a project
 
-### Updating V8
+1. Put this repository under the project's `Plugins/` directory, for example `Plugins/Puerts`, with its LFS content checked out. The plugin is enabled by default through `Puerts.uplugin`.
+2. Provide the project-owned script workspace at `<Project>/Scripts/` described below.
+3. Generate project files (or run a normal target build) and use the project normally. During project generation `Puerts.Build.cs` writes `<ProjectDir>/<ProjectName>.code-workspace` from `Resources/Scripts.code-workspace`, runs the npm bootstrap, and leaves the project ready for VS Code. No project code is needed to start the script host.
 
-When the pinned V8 version needs to change, download a precompiled release from the [puerts/backend-v8 releases](https://github.com/puerts/backend-v8/releases), verify its checksum, and replace the `ThirdParty/v8_<version>` directory plus the version/suffix in `Source/JsEnv/JsEnv.Build.cs`. LFS tracks everything under `ThirdParty/v8_*/Lib/`; update `.gitattributes` if the directory name changes. Keep the V8 license notice beside the binary payload.
+The fork uses these fixed project-relative locations; they are not configurable through settings:
+
+| Project path | Contract |
+|---|---|
+| `Scripts/Main.ts` | TypeScript entry compiled to `Scripts/JavaScript/Main.js`. The host starts the module named `Main`. |
+| `Scripts/System/Log.ts` | Optional source-mapped logging module imported by `Main.ts`. |
+| `Scripts/package.json`, `Scripts/package-lock.json` | npm manifest and lockfile. `npm ci` installs them. |
+| `Scripts/tsconfig.json` | TypeScript configuration; declarations are generated into `Scripts/Typing`. |
+| `Scripts/vite.config.mts` | Project-owned Vite build. It must emit CommonJS modules under `Scripts/JavaScript` and write the build stamp described below. |
+| `Scripts/JavaScript/` | Generated runtime modules plus copied Puerts runtime. Do not edit; generated files are staged automatically. |
+
+### Project-side Vite contract
+
+The fork supplies the host, build hooks and bootstrap helper, not an application bundler. The project owns its Vite configuration. It must:
+
+- emit `Scripts/JavaScript/Main.js` and the modules imported by it;
+- keep the generated runtime files under `Scripts/JavaScript`;
+- write `Scripts/JavaScript/.puerts-build-stamp` as JSON with the current hand-written TS source list, for example `{"sources":["Main.ts","System/Log.ts"]}`. Write it on every normal build and every watch rebuild. The stamp is read by the bootstrap helper and is never staged.
+
+The fork ships a reference implementation in the ModularStudio repository, but a consuming project may use any equivalent bundler that satisfies this contract.
+
+## What the fork does during a build
+
+The project does not run npm from its UAT packaging command. The plugin owns the script build through UBT:
+
+- `Puerts.Build.cs` bootstraps the workspace during UBT project generation, writes the root `<ProjectName>.code-workspace`, enumerates the current `Scripts/JavaScript` files as NonUFS `RuntimeDependencies`, and registers the build stamp in `ModuleRules.ExternalDependencies`.
+- `Puerts.uplugin` declares `PreBuildSteps` that run `Scripts/BootstrapScripts.cjs` before every target build, including the Build step of `BuildCookRun`. The helper runs `npm ci` when `node_modules` is missing or its installed lock is stale, and `npm run build` when generated output is missing, the source inventory changed, or inputs are newer than the stamp.
+- When the helper rebuilds, Vite updates the stamp. UBT then invalidates its makefile through `ExternalDependencies`, re-evaluates `Puerts.Build.cs`, and writes the current JavaScript file list into the target receipt before staging. Adding, editing or removing a TS module therefore needs neither a project refresh nor manual npm commands before packaging.
+
+During normal iterative editing, a developer can still run `npm run dev` in `Scripts/` to watch-build for the editor's hot reload, or run `npm run type-check` after regenerating declarations with `Puerts.Gen FULL` in the editor. These are editor/development conveniences, not additional build prerequisites.
+
+## Runtime contract
+
+`UPuertsScriptSubsystem` in the `Puerts` runtime module is a `UGameInstanceSubsystem`. On initialization it creates a `puerts::FJsEnv` with script root `<Project>/Scripts/JavaScript` and starts `Main` with `ScriptHost` pointing to the subsystem. Each game instance gets a fresh environment. The editor-only `FSourceFileWatcher` reloads generated JS that changes; DebugGame and packaged builds have no watcher. `Deinitialize` releases the environment and currently provides no TypeScript shutdown callback. No V8 inspector port is opened by default.
+
+`Source/DeclarationGenerator` writes declarations to `<Project>/Scripts/Typing`, including `Typing/cpp/index.d.ts`. `Source/JsEnv/Private/DefaultJSModuleLoader.cpp` accepts the absolute script root used by this host.
+
+## Bundled V8
+
+The precompiled Win64 V8 payload is checked into the fork through Git LFS. No developer downloads, installs, builds or configures V8:
+
+- `ThirdParty/v8_9.4.146.24/Inc/`: headers.
+- `ThirdParty/v8_9.4.146.24/Lib/Win64MD/wee8.lib`: static library for the Game target.
+- `ThirdParty/v8_9.4.146.24/Lib/Win64DLL/`: `v8.dll`, `v8_libplatform.dll`, `v8_libbase.dll`, `zlib.dll` and import libraries for the Editor target.
+
+`Source/JsEnv/JsEnv.Build.cs` resolves V8 only from `PluginDirectory/ThirdParty/v8_9.4.146.24`; there is no machine cache, installer or environment variable. To update V8, replace that directory with a verified precompiled release from [puerts/backend-v8](https://github.com/puerts/backend-v8/releases), update the version/suffix in `JsEnv.Build.cs`, and keep the license notice beside the payload. Everything under `ThirdParty/v8_*/Lib/` is tracked by LFS.
+
+## License
+
+The upstream Puerts `LICENSE`, copyright headers and third-party notices remain in force. This fork is not endorsed by Tencent or the Puerts project. V8 is a separate project with its own BSD-style license, included at `ThirdParty/v8_9.4.146.24/LICENSE.v8`; retain that notice when redistributing the fork or a binary that links V8. See [MODIFICATIONS.md](MODIFICATIONS.md) for the full change list and attribution notes.

@@ -1,7 +1,7 @@
 {
 	"folders": [
 		{
-			"name": "ModularStudio Scripts",
+			"name": "Project Scripts",
 			"path": "Scripts"
 		}
 	],
@@ -32,7 +32,7 @@
 				"type": "shell",
 				"command": "npm run type-check",
 				"options": {
-					"cwd": "${workspaceFolder:ModularStudio Scripts}"
+					"cwd": "${workspaceFolder:Project Scripts}"
 				},
 				"group": {
 					"kind": "build",
@@ -45,7 +45,7 @@
 				"type": "shell",
 				"command": "npm run build",
 				"options": {
-					"cwd": "${workspaceFolder:ModularStudio Scripts}"
+					"cwd": "${workspaceFolder:Project Scripts}"
 				},
 				"group": "build",
 				"problemMatcher": []
@@ -55,7 +55,7 @@
 				"type": "shell",
 				"command": "npm run dev",
 				"options": {
-					"cwd": "${workspaceFolder:ModularStudio Scripts}"
+					"cwd": "${workspaceFolder:Project Scripts}"
 				},
 				"isBackground": true,
 				"problemMatcher": []

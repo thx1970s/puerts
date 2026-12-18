@@ -31,6 +31,7 @@ public class Puerts : ModuleRules
         if (Target.ProjectFile != null)
         {
             string ProjectDirectory = Path.GetDirectoryName(Target.ProjectFile.FullName);
+            string ProjectName = Path.GetFileNameWithoutExtension(Target.ProjectFile.FullName);
             string ScriptsDirectory = Path.Combine(ProjectDirectory, "Scripts");
             if (Target.bGenerateProjectFiles)
             {
@@ -64,8 +65,8 @@ public class Puerts : ModuleRules
             // UBT evaluates this module while refreshing project files. Generate the
             // project-root editor workspace from the plugin template there, without
             // involving the project's RefreshProject wrappers or automation commands.
-            string WorkspaceTemplate = Path.Combine(PluginDirectory, "Resources", "ModularStudio.code-workspace");
-            string WorkspaceFile = Path.Combine(ProjectDirectory, "ModularStudio.code-workspace");
+            string WorkspaceTemplate = Path.Combine(PluginDirectory, "Resources", "Scripts.code-workspace");
+            string WorkspaceFile = Path.Combine(ProjectDirectory, ProjectName + ".code-workspace");
             if (File.Exists(WorkspaceTemplate))
             {
                 string WorkspaceContent = File.ReadAllText(WorkspaceTemplate);
