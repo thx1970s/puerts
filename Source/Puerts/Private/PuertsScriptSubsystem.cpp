@@ -27,9 +27,9 @@ void UPuertsScriptSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 
 	const FString ScriptRoot = GetScriptRoot();
-	if (!FPaths::FileExists(ScriptRoot / TEXT("QuickStart.js")))
+	if (!FPaths::FileExists(ScriptRoot / TEXT("Main.js")))
 	{
-		UE_LOG(LogPuertsScript, Error, TEXT("Missing %s/QuickStart.js. Build the TypeScript workspace configured by Puerts settings before starting play."), *ScriptRoot);
+		UE_LOG(LogPuertsScript, Error, TEXT("Missing %s/Main.js. Build the TypeScript workspace before starting play."), *ScriptRoot);
 		return;
 	}
 
@@ -59,7 +59,7 @@ void UPuertsScriptSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	});
 #endif
 
-	JsEnv->Start(TEXT("QuickStart"), {{TEXT("ScriptHost"), this}});
+	JsEnv->Start(TEXT("Main"), {{TEXT("ScriptHost"), this}});
 }
 
 void UPuertsScriptSubsystem::Deinitialize()

@@ -37,7 +37,7 @@ V8 license and notices required by that distribution.
   workspace at `<ProjectDir>/Scripts/Typing` (including the template-binding
   `Typing/cpp/index.d.ts`) instead of copying them to the project root.
 - `Source/Puerts/Public/PuertsScriptSubsystem.h` adds `UPuertsScriptSubsystem`,
-  a `UGameInstanceSubsystem` that owns `FJsEnv`, starts `QuickStart`, and
+  a `UGameInstanceSubsystem` that owns `FJsEnv`, starts `Main`, and
   hot-reloads generated JS in the editor. The `Puerts` module now loads in the
   `Default` phase.
 - `Source/Puerts/Puerts.Build.cs` registers the project's generated

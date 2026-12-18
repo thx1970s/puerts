@@ -27,7 +27,7 @@ V8 是独立项目，采用其自身的 BSD 风格许可及声明。本 fork **�
 - `Source/DeclarationGenerator` 将生成的声明写入项目工作区
   `<ProjectDir>/Scripts/Typing`（包括模板绑定的 `Typing/cpp/index.d.ts`），不再复制到项目根目录。
 - `Source/Puerts/Public/PuertsScriptSubsystem.h` 增加 `UPuertsScriptSubsystem`：
-  一个持有 `FJsEnv`、启动 `QuickStart` 并在编辑器中热重载生成 JS 的 `UGameInstanceSubsystem`。
+  一个持有 `FJsEnv`、启动 `Main` 并在编辑器中热重载生成 JS 的 `UGameInstanceSubsystem`。
   `Puerts` 模块加载阶段改为 `Default`。
 - `Source/Puerts/Puerts.Build.cs` 将项目生成的 `Scripts/JavaScript` 登记为 NonUFS
   运行时依赖，并用 `Resources/` 下的受控模板生成项目根目录的 `ModularStudio.code-workspace`。
