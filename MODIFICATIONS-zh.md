@@ -27,6 +27,7 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
 - `Source/JsEnv/Private/DefaultJSModuleLoader.cpp` 接受绝对 `ScriptRoot`，供项目脚本宿主使用。
 - `Source/DeclarationGenerator` 将生成的声明写入项目工作区
   `<ProjectDir>/Scripts/Typing`（包括模板绑定的 `Typing/cpp/index.d.ts`），不再复制到项目根目录。
+  `Puerts.Gen` 接受 `EXIT` 参数，在生成后退出编辑器进程，使无界面工程生成流程能够正常结束。
 - `Source/Puerts/Public/PuertsScriptSubsystem.h` 增加 `UPuertsScriptSubsystem`：
   一个持有 `FJsEnv`、启动 `Main` 并在编辑器中热重载生成 JS 的 `UGameInstanceSubsystem`。
   `Puerts` 模块加载阶段改为 `Default`。
@@ -35,6 +36,9 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
   `Scripts/JavaScript` 文件枚举为 NonUFS `RuntimeDependencies`，并把生成的
   build stamp 登记为 `ExternalDependencies`。生成工程文件时它还会调用
   `Scripts/BootstrapScripts.cjs`，为 fresh checkout 安装依赖并完成初次 JS 构建。
+  带 `--generate-typings` 时，helper 使用已有 Editor 构建运行 `Puerts.Gen FULL EXIT`，
+  核验 `Scripts/Typing` 下文件确实被重写并清理编辑器进程。若尚无 Editor 构建，
+  它输出跳过说明并要求先构建；声明生成失败或未刷新则工程生成失败。
 - `Puerts.uplugin` 声明 `PreBuildSteps`，每次构建目标前运行
   `Scripts/BootstrapScripts.cjs`。该脚本在缺少依赖或锁过期时运行 `npm ci`，
   在 build stamp 或源码清单过期时运行 `npm run build`。Vite 把 TS 源码清单写入

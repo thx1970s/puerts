@@ -1708,6 +1708,7 @@ public:
                 [this](const TArray<FString>& Args)
                 {
                     bool GenFull = false;
+                    bool ExitAfterGeneration = false;
                     FName SearchPath = NAME_None;
 
                     for (auto& Arg : Args)
@@ -1720,8 +1721,16 @@ public:
                         {
                             SearchPath = *Arg.Mid(5);
                         }
+                        else if (Arg.Equals(TEXT("EXIT"), ESearchCase::IgnoreCase))
+                        {
+                            ExitAfterGeneration = true;
+                        }
                     }
                     this->GenUeDts(GenFull, SearchPath);
+                    if (ExitAfterGeneration)
+                    {
+                        FPlatformMisc::RequestExit(true);
+                    }
                 }));
     }
 

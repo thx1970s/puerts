@@ -38,6 +38,8 @@ the V8 copyright and license notice required by that distribution.
 - `Source/DeclarationGenerator` writes generated declarations to the project
   workspace at `<ProjectDir>/Scripts/Typing` (including the template-binding
   `Typing/cpp/index.d.ts`) instead of copying them to the project root.
+  `Puerts.Gen` accepts an `EXIT` argument and exits the editor process after
+  generating, so the headless project-generation path can finish cleanly.
 - `Source/Puerts/Public/PuertsScriptSubsystem.h` adds `UPuertsScriptSubsystem`,
   a `UGameInstanceSubsystem` that owns `FJsEnv`, starts `Main`, and
   hot-reloads generated JS in the editor. The `Puerts` module now loads in the
@@ -48,7 +50,11 @@ the V8 copyright and license notice required by that distribution.
   `RuntimeDependencies`, and registers the generated build stamp in
   `ExternalDependencies`. During project generation it also invokes
   `Scripts/BootstrapScripts.cjs` so a fresh checkout gets `node_modules` and
-  initial generated JS.
+  initial generated JS. With `--generate-typings`, the helper uses an existing
+  Editor build to run `Puerts.Gen FULL EXIT`, verifies that files under
+  `Scripts/Typing` were rewritten, and cleans up the editor process. Without an
+  Editor build it reports the skip and instructs the developer to build first;
+  failed or unrefreshed declaration generation fails origin project generation.
 - `Puerts.uplugin` declares `PreBuildSteps` that run
   `Scripts/BootstrapScripts.cjs` before every target build. The helper runs
   `npm ci` when dependencies are missing/stale and `npm run build` when the

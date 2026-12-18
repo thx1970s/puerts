@@ -35,7 +35,7 @@ public class Puerts : ModuleRules
             string ScriptsDirectory = Path.Combine(ProjectDirectory, "Scripts");
             if (Target.bGenerateProjectFiles)
             {
-                EnsureScriptsWorkspace(ProjectDirectory, ScriptsDirectory, PluginDirectory);
+                EnsureScriptsWorkspace(ProjectDirectory, ScriptsDirectory, PluginDirectory, ResolveEngineDirectory());
             }
 
             string JavaScriptDirectory = Path.Combine(ScriptsDirectory, "JavaScript");
@@ -85,7 +85,7 @@ public class Puerts : ModuleRules
         //PublicDefinitions.Add(string.Format("DECL_OUTPUT_PATH={0}", Path.GetFullPath(Path.Combine(ModuleDirectory, "..", "..", "Content", "Scripts"))));
     }
 
-    private static void EnsureScriptsWorkspace(string ProjectDirectory, string ScriptsDirectory, string PluginDirectory)
+    private static void EnsureScriptsWorkspace(string ProjectDirectory, string ScriptsDirectory, string PluginDirectory, string EngineDirectory)
     {
         if (!File.Exists(Path.Combine(ScriptsDirectory, "package.json")))
         {
@@ -104,7 +104,7 @@ public class Puerts : ModuleRules
             {
                 throw new BuildException($"Puerts script bootstrap helper is missing: {BootstrapScript}");
             }
-            RunNode(BootstrapScript, "\"" + ProjectDirectory + "\" \"" + PluginDirectory + "\"");
+            RunNode(BootstrapScript, "\"" + ProjectDirectory + "\" \"" + PluginDirectory + "\" \"" + EngineDirectory + "\" \"--generate-typings\"");
             ScriptsBootstrappedProjects.Add(ScriptsDirectory);
         }
     }
@@ -157,6 +157,12 @@ public class Puerts : ModuleRules
         {
             throw new BuildException($"Failed to run Puerts script bootstrap. Ensure Node.js/npm is installed and available on PATH. {Exception.Message}");
         }
+    }
+
+    private static string ResolveEngineDirectory()
+    {
+        string UnrealBuildToolDirectory = Path.GetDirectoryName(typeof(ModuleRules).Assembly.Location) ?? string.Empty;
+        return Path.GetFullPath(Path.Combine(UnrealBuildToolDirectory, "..", "..", "..", ".."));
     }
 
     private static string ResolveOnPath(string ExecutableName)

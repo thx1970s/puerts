@@ -48,16 +48,17 @@ The fork ships a reference implementation in the ModularStudio repository, but a
 The project does not run npm from its UAT packaging command. The plugin owns the script build through UBT:
 
 - `Puerts.Build.cs` bootstraps the workspace during UBT project generation, writes the root `<ProjectName>.code-workspace`, enumerates the current `Scripts/JavaScript` files as NonUFS `RuntimeDependencies`, and registers the build stamp in `ModuleRules.ExternalDependencies`.
+- During that project generation the fork passes `--generate-typings` to `Scripts/BootstrapScripts.cjs`. When the project has an existing `<ProjectName>Editor.target` and `UnrealEditor-Cmd.exe` is available, the helper runs `Puerts.Gen FULL EXIT`, verifies that `Scripts/Typing` declarations were rewritten after the run, and cleans up the editor process. If no Editor build exists, it prints a clear skip notice and asks for a build before rerunning generation; a failed or unrefreshed declaration run fails generation.
 - `Puerts.uplugin` declares `PreBuildSteps` that run `Scripts/BootstrapScripts.cjs` before every target build, including the Build step of `BuildCookRun`. The helper runs `npm ci` when `node_modules` is missing or its installed lock is stale, and `npm run build` when generated output is missing, the source inventory changed, or inputs are newer than the stamp.
 - When the helper rebuilds, Vite updates the stamp. UBT then invalidates its makefile through `ExternalDependencies`, re-evaluates `Puerts.Build.cs`, and writes the current JavaScript file list into the target receipt before staging. Adding, editing or removing a TS module therefore needs neither a project refresh nor manual npm commands before packaging.
 
-During normal iterative editing, a developer can still run `npm run dev` in `Scripts/` to watch-build for the editor's hot reload, or run `npm run type-check` after regenerating declarations with `Puerts.Gen FULL` in the editor. These are editor/development conveniences, not additional build prerequisites.
+During normal iterative editing, a developer can still run `npm run dev` in `Scripts/` to watch-build for the editor's hot reload. `GeneratedProject` refreshes declarations when the Editor build exists; `Puerts.Gen FULL` in the editor remains available as an explicit fallback. These are editor/development conveniences, not additional build prerequisites.
 
 ## Runtime contract
 
 `UPuertsScriptSubsystem` in the `Puerts` runtime module is a `UGameInstanceSubsystem`. On initialization it creates a `puerts::FJsEnv` with script root `<Project>/Scripts/JavaScript` and starts `Main` with `ScriptHost` pointing to the subsystem. Each game instance gets a fresh environment. The editor-only `FSourceFileWatcher` reloads generated JS that changes; DebugGame and packaged builds have no watcher. `Deinitialize` releases the environment and currently provides no TypeScript shutdown callback. No V8 inspector port is opened by default.
 
-`Source/DeclarationGenerator` writes declarations to `<Project>/Scripts/Typing`, including `Typing/cpp/index.d.ts`. `Source/JsEnv/Private/DefaultJSModuleLoader.cpp` accepts the absolute script root used by this host.
+`Source/DeclarationGenerator` writes declarations to `<Project>/Scripts/Typing`, including `Typing/cpp/index.d.ts`. Its `Puerts.Gen` command accepts `EXIT` to terminate the editor process after a headless declaration run. `Source/JsEnv/Private/DefaultJSModuleLoader.cpp` accepts the absolute script root used by this host.
 
 ## Bundled V8
 
