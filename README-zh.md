@@ -2,7 +2,7 @@
 
 本仓库是 [Tencent/puerts](https://github.com/Tencent/puerts) 的**修改版 fork**，针对 Unreal Engine 5.9 做了适配，在 `modularstudio` 分支维护。它不是腾讯官方发行版。
 
-- 本 fork 的改动说明：[MODIFICATIONS-zh.md](MODIFICATIONS-zh.md)
+- 本 fork 的改动说明：[MODIFICATIONS.md](MODIFICATIONS.md)
 - 原许可证及第三方组件条款：[LICENSE](LICENSE)
 - English: [README.md](README.md)
 
