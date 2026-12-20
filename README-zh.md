@@ -12,14 +12,14 @@
 
 - Win64 上的 Unreal Engine 5.9。本 fork 只在 Win64 目标上验证；上游支持的其他平台未在此 fork 中验证。
 - 带 Git LFS 的 Git，以检出内置 V8 负载。
-- 在生成工程文件或构建目标的机器上，Node.js 和 npm 必须在 `PATH` 中。它们用于构建项目自有的 TypeScript 工作区；由插件调用，不需要开发者或 UAT 命令自行调用。
+- 在生成工程文件或构建目标的机器上，Node.js 和 npm 必须在 `PATH` 中。它们用于构建项目的 TypeScript 工作区；由插件调用，不需要开发者或 UAT 命令自行调用。
 
 插件本身就是仓库根目录。它不包含宿主项目的游戏模块，也不要求宿主项目继承 GameInstance 或增加配置文件。
 
 ## 将插件加入项目
 
 1. 把本仓库放到项目的 `Plugins/` 目录下，例如 `Plugins/Puerts`，并检出其 LFS 内容。插件通过 `Puerts.uplugin` 默认启用。
-2. 按下面的说明在 `<Project>/Scripts/` 提供项目自有的脚本工作区。
+2. 按下面的说明在 `<Project>/Scripts/` 提供项目的脚本工作区。
 3. 生成工程文件（或直接进行普通目标构建），然后照常使用项目。生成工程文件期间，`Puerts.Build.cs` 会用 `Resources/Scripts.code-workspace` 写出 `<ProjectDir>/<ProjectName>.code-workspace`、运行 npm bootstrap，使项目可以直接在 VS Code 中打开。无需编写项目代码即可启动脚本宿主。
 
 该 fork 使用以下固定的项目相对路径，不通过设置项配置：
@@ -30,7 +30,7 @@
 | `Scripts/System/Log.ts` | 可选的源码定位日志模块，由 `Main.ts` 导入。 |
 | `Scripts/package.json`、`Scripts/package-lock.json` | npm 清单和锁文件，供 `npm ci` 使用。 |
 | `Scripts/tsconfig.json` | TypeScript 配置；生成的声明写入 `Scripts/Typing`。 |
-| `Scripts/vite.config.mts` | 项目自有的 Vite 构建。它必须在 `Scripts/JavaScript` 下输出 CommonJS 模块，并写出下述 build stamp。 |
+| `Scripts/vite.config.mts` | 项目的 Vite 构建。它必须在 `Scripts/JavaScript` 下输出 CommonJS 模块，并写出下述 build stamp。 |
 | `Scripts/JavaScript/` | 生成的运行时模块及复制的 Puerts 运行时。不要手动编辑；生成文件会被自动暂存。 |
 
 ### 项目侧 Vite 约定

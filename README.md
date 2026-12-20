@@ -12,14 +12,14 @@ This is a modified fork of [Tencent/puerts](https://github.com/Tencent/puerts) f
 
 - Unreal Engine 5.9 on Win64. This fork is validated only for the Win64 target; upstream platforms other than Win64 are not validated here.
 - Git with Git LFS, so the bundled V8 payload is materialized.
-- Node.js and npm on `PATH` on machines that generate project files or build a target. They are needed to build the project-owned TypeScript workspace; the plugin invokes them, not the developer or UAT command.
+- Node.js and npm on `PATH` on machines that generate project files or build a target. They are needed to build the project's TypeScript workspace; the plugin invokes them, not the developer or UAT command.
 
 The plugin itself is the repository root. It contains no project game module and does not require the host project to subclass a game instance or add a settings file.
 
 ## Add the plugin to a project
 
 1. Put this repository under the project's `Plugins/` directory, for example `Plugins/Puerts`, with its LFS content checked out. The plugin is enabled by default through `Puerts.uplugin`.
-2. Provide the project-owned script workspace at `<Project>/Scripts/` described below.
+2. Provide the project's script workspace at `<Project>/Scripts/` described below.
 3. Generate project files (or run a normal target build) and use the project normally. During project generation `Puerts.Build.cs` writes `<ProjectDir>/<ProjectName>.code-workspace` from `Resources/Scripts.code-workspace`, runs the npm bootstrap, and leaves the project ready for VS Code. No project code is needed to start the script host.
 
 The fork uses these fixed project-relative locations; they are not configurable through settings:
@@ -30,7 +30,7 @@ The fork uses these fixed project-relative locations; they are not configurable 
 | `Scripts/System/Log.ts` | Optional source-mapped logging module imported by `Main.ts`. |
 | `Scripts/package.json`, `Scripts/package-lock.json` | npm manifest and lockfile. `npm ci` installs them. |
 | `Scripts/tsconfig.json` | TypeScript configuration; declarations are generated into `Scripts/Typing`. |
-| `Scripts/vite.config.mts` | Project-owned Vite build. It must emit CommonJS modules under `Scripts/JavaScript` and write the build stamp described below. |
+| `Scripts/vite.config.mts` | The project's Vite build. It must emit CommonJS modules under `Scripts/JavaScript` and write the build stamp described below. |
 | `Scripts/JavaScript/` | Generated runtime modules plus copied Puerts runtime. Do not edit; generated files are staged automatically. |
 
 ### Project-side Vite contract
