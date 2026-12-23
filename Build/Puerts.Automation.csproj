@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Puerts.Automation</AssemblyName>
+    <RootNamespace>Puerts.Automation</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+    <OutputPath>bin\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <UatAutomationLibraryDirectory>$(EngineDir)\Binaries\DotNET\AutomationTool\AutomationUtils\net10.0</UatAutomationLibraryDirectory>
+    <UatScriptsDirectory>$(EngineDir)\Binaries\DotNET\AutomationTool\AutomationScripts\Scripts\net10.0</UatScriptsDirectory>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EngineDir)' != ''">
+    <Reference Include="AutomationUtils.Automation">
+      <HintPath>$(UatAutomationLibraryDirectory)\AutomationUtils.Automation.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AutomationScripts.Automation">
+      <HintPath>$(UatScriptsDirectory)\AutomationScripts.Automation.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="EpicGames.Core">
+      <HintPath>$(UatAutomationLibraryDirectory)\EpicGames.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="EpicGames.Build">
+      <HintPath>$(UatAutomationLibraryDirectory)\EpicGames.Build.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Logging.Abstractions">
+      <HintPath>$(UatAutomationLibraryDirectory)\Microsoft.Extensions.Logging.Abstractions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="ValidateAutomationEngineDir" BeforeTargets="BeforeCompile" Condition="'$(EngineDir)' == ''">
+    <Error Text="EngineDir is not set. Invoke PuertsAutomation through Unreal's RunUAT so UAT supplies EngineDir." />
+  </Target>
+</Project>

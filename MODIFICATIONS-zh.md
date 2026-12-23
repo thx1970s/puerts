@@ -51,6 +51,11 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
   打包路径覆盖配置。
 - `PostBuildSteps` 以 `--after-build Editor` 调用同一 helper。Editor 编译完成后，
   只有反射输入指纹变化时才增量刷新 Typing；与反射无关的 C++ 修改不会触发声明生成。
+- 该 fork 提供 `Build/Puerts.Automation.csproj` 及其
+  `PuertsVerifyScripts` UAT 命令。该命令调用
+  `Scripts/BootstrapScripts.cjs --verify-types`，先检查生成的声明，再运行
+  `npm run type-check`。`-RequireEditor` 还会要求已构建的 Editor 目标凭据存在。
+  这项检查由插件拥有，不由宿主项目的命令实现。
 - C# Unreal Header Tool 插件从 `CSharpParamDefaultValueMetas` 改名为 `PuertsGen`，
   构建输出保留在插件自己的 `Intermediate/UnrealBuildTool/Plugins/PuertsGen`。
 - 插件根的 `Binaries`、`Intermediate`、`Saved` 及生成的工作区文件在 fork 分支中忽略。

@@ -12,7 +12,7 @@ This is a modified fork of [Tencent/puerts](https://github.com/Tencent/puerts) f
 
 - Unreal Engine 5.9 on Win64. This fork is validated only for the Win64 target; upstream platforms other than Win64 are not validated here.
 - Git with Git LFS, so the bundled V8 payload is materialized.
-- Node.js and npm on `PATH` on machines that generate project files or build a target. They are needed to build the project's TypeScript workspace; the plugin invokes them, not the developer or UAT command.
+- Node.js and npm on `PATH` on machines that generate project files, build a target or verify the TypeScript workspace. Developers and project automation call the plugin's entry points; those entry points invoke npm.
 
 The plugin itself is the repository root. It contains no project game module and does not require the host project to subclass a game instance or add a settings file.
 
@@ -55,6 +55,24 @@ The project does not run npm from its UAT packaging command. The plugin owns the
 The helper prints one minimal machine-readable line `Puerts RESULT_JSON: {...}` to stdout whenever it evaluates Typing (`--generate-typings` or `--after-build Editor`). It contains `status` (`succeeded`, `skipped`, `deferred`, or `failed`), a `reason` when applicable, and `fileCount` when declarations were generated. Detailed diagnostics remain in the editor log; stdout carries only the outcome.
 
 During normal iterative editing, a developer can still run `npm run dev` in `Scripts/` to watch-build for the editor's hot reload. `GenerateProjectFiles` refreshes declarations incrementally when reflection inputs changed and the Editor build is current; after an Editor compile the post-build hook refreshes them for reflected changes. `Puerts.Gen FULL` in the editor remains available as an explicit full rebuild. These are editor/development conveniences, not additional build prerequisites.
+
+## Verify the TypeScript workspace
+
+The fork supplies its own UAT command in `Build/Puerts.Automation.csproj`.
+UAT discovers it when the plugin is enabled in a project. Project automation
+can invoke it but does not implement its npm steps:
+
+```powershell
+& $Uat "-ScriptsForProject=<Project>" PuertsVerifyScripts "-Project=<Project>" -RequireEditor
+```
+
+The command calls the plugin's bootstrap helper with `--verify-types`.
+The helper checks that generated declarations exist and runs
+`npm run type-check`. `-RequireEditor` additionally requires the built
+Editor target receipt because declarations are generated from reflected types
+in that build. The command does not install packages, build JavaScript, or
+refresh declarations; UBT's existing project-generation and pre/post-build
+hooks own those steps.
 
 ## Runtime contract
 
