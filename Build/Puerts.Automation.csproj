@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <Configurations>Debug;Release;Development;Analyze</Configurations>
     <OutputType>Library</OutputType>
     <AssemblyName>Puerts.Automation</AssemblyName>
     <RootNamespace>Puerts.Automation</RootNamespace>
