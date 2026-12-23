@@ -52,7 +52,7 @@ fork 在 ModularStudio 仓库中带有参考实现，但使用该插件的项目
 - `Puerts.uplugin` 声明 `PreBuildSteps`，每次构建目标前（包括 `BuildCookRun` 的 Build 阶段）运行 `Scripts/BootstrapScripts.cjs`。它还声明 `PostBuildSteps`：Editor 目标构建完成后以 `--after-build Editor` 运行 helper，只在反射指纹变化时刷新 Typing。当 `node_modules` 缺失或已安装锁过期时，helper 运行 `npm ci`；当生成物缺失、源码清单变化或输入比 stamp 新时，helper 运行 `npm run build`。
 - helper 重建后，Vite 更新 stamp。UBT 通过 `ExternalDependencies` 使 makefile 失效并重新评估 `Puerts.Build.cs`，在 Stage 之前把当前 JavaScript 文件清单写入 target receipt。因此新增、修改或删除 TS 模块都不需要刷新工程，也不需要在打包前手动运行 npm。
 
-每次 helper 评估 Typing（`--generate-typings` 或 `--after-build Editor`）时，都会向标准输出打印一行精简的 `Puerts RESULT_JSON: {...}`。其中包含 `status`（`succeeded`、`skipped`、`deferred` 或 `failed`）、适用的 `reason`，以及声明生成成功时的 `fileCount`。详细诊断保留在编辑器日志中，stdout 只返回结果。
+每次 helper 操作都会写入 `Saved/Logs/Puerts/<operation>.json`，并向 stderr 打印一行相同的精简 `Puerts RESULT_JSON: {...}` 供日志读取。结果采用 `puerts.script-operation` 契约和版本 1，包含 `operation`、`status`（`succeeded`、`skipped`、`deferred` 或 `failed`）、`reason`、`checks` 和操作相关的 `details`。类型检查会记录每项已经完成的前置条件和最终的 `types-checked` 证据。详细诊断保留在编辑器日志中。
 
 日常迭代时，开发者仍可在 `Scripts/` 中运行 `npm run dev` 进行监听构建供编辑器热重载。反射输入变化且 Editor 构建有效时，`GenerateProjectFiles` 会增量刷新声明；Editor 编译完成后由 post-build 钩子针对反射变化刷新声明。在编辑器中执行 `Puerts.Gen FULL` 仍可作为显式全量重建。这些是编辑器/开发便利，不是额外的构建前置条件。
 
@@ -66,11 +66,21 @@ fork 在 ModularStudio 仓库中带有参考实现，但使用该插件的项目
 & $Uat "-ScriptsForProject=<Project>" PuertsVerifyScripts "-Project=<Project>" -RequireEditor
 ```
 
-该命令通过 `--verify-types` 调用插件自己的 bootstrap helper。helper 先检查
-生成的声明是否存在，再运行 `npm run type-check`。`-RequireEditor` 还会
-要求已构建的 Editor 目标凭据存在，因为声明来自该构建中的反射类型。该命令
-不安装依赖、不构建 JavaScript，也不刷新声明；UBT 现有的工程生成和
-pre/post-build 钩子负责这些步骤。
+该命令通过 `--verify-types` 调用插件自己的 bootstrap helper，并把
+`Saved/Logs/Puerts/verify-types.json` 作为结果目标传入。helper 检查
+`Scripts/package.json` 和生成的声明是否存在，再运行 `npm run type-check`。
+`-RequireEditor` 还会要求已构建的 Editor 目标凭据存在，因为声明来自该构建
+中的反射类型。UAT 校验结果契约及其证据，不把 helper 的进程退出码当作语义
+结果。它把读取到的脚本数据、原生退出状态、是否接受该状态、判定结果和校验
+错误写入 `Saved/Logs/Puerts/verify-types.uat.json`。
+
+该命令不安装依赖、不构建 JavaScript，也不刷新声明；UBT 现有的工程生成和
+pre/post-build 钩子负责这些步骤。在插件根目录运行以下专项检查：
+
+```powershell
+node --test Scripts/BootstrapScripts.Tests.cjs
+dotnet run --project Tests/PuertsScriptContract/PuertsScriptContract.Tests.csproj -c Release
+```
 
 ## 运行时契约
 

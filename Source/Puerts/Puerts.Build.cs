@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using UnrealBuildTool;
 
 public class Puerts : ModuleRules 
@@ -104,12 +105,39 @@ public class Puerts : ModuleRules
             {
                 throw new BuildException($"Puerts script bootstrap helper is missing: {BootstrapScript}");
             }
-            RunNode(BootstrapScript, "\"" + ProjectDirectory + "\" \"" + PluginDirectory + "\" \"" + EngineDirectory + "\" \"--generate-typings\"");
+            RunNode(BootstrapScript, "--discover-project", "--project", ProjectDirectory, "--engine", EngineDirectory, "--generate-typings");
             ScriptsBootstrappedProjects.Add(ScriptsDirectory);
         }
     }
 
-    private static void RunNode(string ScriptPath, string Arguments)
+    private static string QuoteArgument(string Argument)
+    {
+        StringBuilder Builder = new StringBuilder("\"");
+        int BackslashCount = 0;
+        foreach (char Character in Argument)
+        {
+            if (Character == '\\')
+            {
+                BackslashCount++;
+                continue;
+            }
+            if (Character == '"')
+            {
+                Builder.Append('\\', BackslashCount * 2 + 1);
+                Builder.Append(Character);
+                BackslashCount = 0;
+                continue;
+            }
+            Builder.Append('\\', BackslashCount);
+            BackslashCount = 0;
+            Builder.Append(Character);
+        }
+        Builder.Append('\\', BackslashCount * 2);
+        Builder.Append('"');
+        return Builder.ToString();
+    }
+
+    private static void RunNode(string ScriptPath, params string[] Arguments)
     {
         try
         {
@@ -120,7 +148,14 @@ public class Puerts : ModuleRules
             System.Type StartInfoType = System.Type.GetType("System.Diagnostics.ProcessStartInfo, System.Diagnostics.Process", true);
             object StartInfo = Activator.CreateInstance(StartInfoType);
             StartInfoType.GetProperty("FileName").SetValue(StartInfo, ResolveOnPath("node"));
-            StartInfoType.GetProperty("Arguments").SetValue(StartInfo, "\"" + ScriptPath + "\" " + Arguments);
+            StringBuilder CommandLine = new StringBuilder();
+            CommandLine.Append(QuoteArgument(ScriptPath));
+            foreach (string Argument in Arguments)
+            {
+                CommandLine.Append(' ');
+                CommandLine.Append(QuoteArgument(Argument));
+            }
+            StartInfoType.GetProperty("Arguments").SetValue(StartInfo, CommandLine.ToString());
             StartInfoType.GetProperty("UseShellExecute").SetValue(StartInfo, false);
             StartInfoType.GetProperty("CreateNoWindow").SetValue(StartInfo, true);
             StartInfoType.GetProperty("RedirectStandardOutput").SetValue(StartInfo, true);
