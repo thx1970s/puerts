@@ -8,7 +8,12 @@ internal static class PuertsScriptContractTests
 {
 	public static void Run()
 	{
-		string root = Path.Combine(Path.GetTempPath(), "modularstudio-puerts-contract-" + Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(
+			FindProjectDirectory(),
+			"Saved",
+			"Tests",
+			"PuertsScriptContract",
+			Guid.NewGuid().ToString("N"));
 		try
 		{
 			Directory.CreateDirectory(root);
@@ -128,6 +133,18 @@ internal static class PuertsScriptContractTests
 		string path = Path.Combine(root, name + ".json");
 		File.WriteAllText(path, JsonSerializer.Serialize(value));
 		return path;
+	}
+
+	private static string FindProjectDirectory()
+	{
+		for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+		{
+			if (File.Exists(Path.Combine(directory.FullName, "Puerts.uplugin")))
+			{
+				return directory.FullName;
+			}
+		}
+		throw new InvalidOperationException("Could not find the Puerts plugin root above the test assembly.");
 	}
 
 	private static void Expect(bool condition, string name)
