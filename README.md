@@ -52,7 +52,7 @@ The project does not run npm from its UAT packaging command. The plugin owns the
 - `Puerts.uplugin` declares `PreBuildSteps` that run `Scripts/BootstrapScripts.cjs` before every target build, including the Build step of `BuildCookRun`. It also declares `PostBuildSteps`; after an Editor target build the helper runs with `--after-build Editor` and refreshes Typing only when the reflection fingerprint changed. The helper runs `npm ci` when `node_modules` is missing or its installed lock is stale, and `npm run build` when generated output is missing, the source inventory changed, or inputs are newer than the stamp.
 - When the helper rebuilds, Vite updates the stamp. UBT then invalidates its makefile through `ExternalDependencies`, re-evaluates `Puerts.Build.cs`, and writes the current JavaScript file list into the target receipt before staging. Adding, editing or removing a TS module therefore needs neither a project refresh nor manual npm commands before packaging.
 
-The helper prints one minimal machine-readable line `Puerts RESULT_JSON: {...}` to stdout whenever it evaluates Typing (`--generate-typings` or `--after-build Editor`). It contains `status` (`succeeded`, `skipped`, `deferred`, or `failed`), a `reason` when applicable, and `fileCount` when declarations were generated. Detailed diagnostics remain in the editor log; stdout carries only the outcome.
+Every helper operation writes `Saved/Logs/Puerts/<operation>.json` and prints the same compact `Puerts RESULT_JSON: {...}` line to stderr for log consumers. The result uses the `puerts.script-operation` contract, schema version 1, and contains `operation`, `status` (`succeeded`, `skipped`, `deferred`, or `failed`), `reason`, `checks`, and operation-specific `details`. Type checking records each completed prerequisite and the final `types-checked` evidence. Detailed diagnostics remain in the editor log.
 
 During normal iterative editing, a developer can still run `npm run dev` in `Scripts/` to watch-build for the editor's hot reload. `GenerateProjectFiles` refreshes declarations incrementally when reflection inputs changed and the Editor build is current; after an Editor compile the post-build hook refreshes them for reflected changes. `Puerts.Gen FULL` in the editor remains available as an explicit full rebuild. These are editor/development conveniences, not additional build prerequisites.
 
@@ -66,13 +66,24 @@ can invoke it but does not implement its npm steps:
 & $Uat "-ScriptsForProject=<Project>" PuertsVerifyScripts "-Project=<Project>" -RequireEditor
 ```
 
-The command calls the plugin's bootstrap helper with `--verify-types`.
-The helper checks that generated declarations exist and runs
-`npm run type-check`. `-RequireEditor` additionally requires the built
+The command calls the plugin's bootstrap helper with `--verify-types` and
+passes `Saved/Logs/Puerts/verify-types.json` as the result destination. The
+helper checks that `Scripts/package.json` and generated declarations exist and
+runs `npm run type-check`. `-RequireEditor` additionally requires the built
 Editor target receipt because declarations are generated from reflected types
-in that build. The command does not install packages, build JavaScript, or
-refresh declarations; UBT's existing project-generation and pre/post-build
-hooks own those steps.
+in that build. UAT validates the result contract and its evidence without
+treating the helper process exit code as the semantic outcome. It writes the
+consumed script data, native exit status, accepted-status flag, outcome, and
+validation errors to `Saved/Logs/Puerts/verify-types.uat.json`.
+
+The command does not install packages, build JavaScript, or refresh
+declarations; UBT's existing project-generation and pre/post-build hooks own
+those steps. Run the focused checks from the plugin root with:
+
+```powershell
+node --test Scripts/BootstrapScripts.Tests.cjs
+dotnet run --project Tests/PuertsScriptContract/PuertsScriptContract.Tests.csproj -c Release
+```
 
 ## Runtime contract
 

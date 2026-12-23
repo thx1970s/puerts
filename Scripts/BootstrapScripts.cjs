@@ -7,28 +7,140 @@ const { spawnSync } = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const packageDirectory = path.resolve(__dirname, "..");
 
-const projectDirectory = process.argv[2] ? path.resolve(process.argv[2]) : null;
-const pluginDirectory = process.argv[3] ? path.resolve(process.argv[3]) : null;
-const engineDirectory = process.argv[4] && !process.argv[4].startsWith("--") ? path.resolve(process.argv[4]) : null;
+function argumentValue(flag) {
+	const index = process.argv.indexOf(flag);
+	return index >= 0 && process.argv[index + 1] && !process.argv[index + 1].startsWith("--")
+		? process.argv[index + 1]
+		: null;
+}
+
+function discoverProjectDirectory(startDirectory) {
+	let directory = path.resolve(startDirectory);
+	const visit = new Set();
+	while (!visit.has(directory)) {
+		visit.add(directory);
+		const projects = fs.existsSync(directory)
+			? fs.readdirSync(directory).filter(name => name.endsWith(".uproject"))
+			: [];
+		if (projects.length === 1) {
+			return directory;
+		}
+		if (projects.length > 1) {
+			throw new Error(`Multiple .uproject files found in ${directory}.`);
+		}
+		const parent = path.dirname(directory);
+		if (parent === directory) {
+			break;
+		}
+		directory = parent;
+	}
+	throw new Error(`No unique .uproject file was found above ${startDirectory}.`);
+}
+
+let pluginDirectory = argumentValue("--plugin") ?? (process.argv[3] && !process.argv[3].startsWith("--") ? process.argv[3] : null);
+let projectDirectory = argumentValue("--project") ?? (process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : null);
+let discoveryError = null;
+if (process.argv.includes("--discover-project")) {
+	pluginDirectory = packageDirectory;
+	try {
+		projectDirectory = discoverProjectDirectory(argumentValue("--discover-project") ?? pluginDirectory);
+	} catch (error) {
+		discoveryError = error;
+	}
+}
+pluginDirectory = pluginDirectory ? path.resolve(pluginDirectory) : null;
+projectDirectory = projectDirectory ? path.resolve(projectDirectory) : null;
+const engineDirectory = argumentValue("--engine")
+	? path.resolve(argumentValue("--engine"))
+	: (process.argv[4] && !process.argv[4].startsWith("--") ? path.resolve(process.argv[4]) : null);
 const generateTypings = process.argv.includes("--generate-typings");
 const afterBuildIndex = process.argv.indexOf("--after-build");
 const afterBuildTargetType = afterBuildIndex >= 0 ? (process.argv[afterBuildIndex + 1] ?? "") : null;
 const isAfterBuild = afterBuildIndex >= 0;
+const resultPath = (() => {
+	const index = process.argv.indexOf("--result");
+	return index >= 0 && process.argv[index + 1] && !process.argv[index + 1].startsWith("--")
+		? path.resolve(process.argv[index + 1])
+		: null;
+})();
+
+function writeResult(result) {
+	const destination = resultPath ?? (projectDirectory ? path.join(
+		projectDirectory,
+		"Saved",
+		"Logs",
+		"Puerts",
+		result.operation + ".json",
+	) : null);
+	if (!destination) {
+		console.error("Puerts RESULT_JSON: " + JSON.stringify(result));
+		return false;
+	}
+	let persisted = true;
+	try {
+		fs.mkdirSync(path.dirname(destination), { recursive: true });
+		fs.writeFileSync(destination, JSON.stringify(result, null, 2) + "\n", "utf8");
+	} catch (error) {
+		persisted = false;
+		console.error(`Puerts: could not write script operation result ${destination}: ${error.code ?? error.message}`);
+	}
+	console.error("Puerts RESULT_JSON: " + JSON.stringify(result));
+	if (persisted) {
+		console.log(`Puerts: Script operation result: ${destination}`);
+	}
+	return persisted;
+}
+
+if (discoveryError) {
+	console.error(`Puerts: ${discoveryError.message}`);
+	if (resultPath || pluginDirectory) {
+		writeResult({
+			contract: "puerts.script-operation",
+			schemaVersion: 1,
+			operation: "bootstrap-scripts",
+			status: "failed",
+			reason: "project-discovery-failed",
+			checks: [],
+			error: discoveryError.message,
+		});
+	}
+	process.exit(2);
+}
 if (!projectDirectory || !pluginDirectory) {
-	console.error("Usage: node BootstrapScripts.cjs <ProjectDirectory> <PluginDirectory> [EngineDirectory] [--generate-typings | --after-build <TargetType>]");
+	const message = "Usage: node BootstrapScripts.cjs <ProjectDirectory> <PluginDirectory> [EngineDirectory] [--generate-typings | --after-build <TargetType>] [--result <path>]";
+	console.error(message);
+	if (resultPath) {
+		writeResult({
+			contract: "puerts.script-operation",
+			schemaVersion: 1,
+			operation: "invalid-arguments",
+			status: "failed",
+			reason: "invalid-arguments",
+			checks: [],
+			error: message,
+		});
+	}
 	process.exit(2);
 }
 if (isAfterBuild && afterBuildTargetType.toLowerCase() !== "editor") {
+	if (projectDirectory) {
+		writeResult({
+			contract: "puerts.script-operation",
+			schemaVersion: 1,
+			operation: "bootstrap-scripts",
+			status: "skipped",
+			reason: "non-editor-target",
+			checks: [],
+			details: { mode: "after-build", targetType: afterBuildTargetType },
+		});
+	}
 	process.exit(0);
 }
 
 const scriptsDirectory = path.join(projectDirectory, "Scripts");
 const packageJson = path.join(scriptsDirectory, "package.json");
-if (!fs.existsSync(packageJson)) {
-	process.exit(0);
-}
-
 const nodeModulesDirectory = path.join(scriptsDirectory, "node_modules");
 const installedLockFile = path.join(nodeModulesDirectory, ".package-lock.json");
 const packageLockFile = path.join(scriptsDirectory, "package-lock.json");
@@ -115,29 +227,74 @@ function runNpm(args, description) {
 		cwd: scriptsDirectory,
 		stdio: "inherit",
 	});
-	if (result.error || result.status !== 0) {
-		console.error(`Puerts: npm ${args.join(" ")} failed. Ensure Node.js/npm is installed and available on PATH.`);
-		process.exit(result.status ?? 1);
-	}
+	return {
+		passed: !result.error && result.status === 0,
+		error: result.error?.code ?? result.error?.message ?? null,
+		exitCode: result.status,
+		signal: result.signal,
+	};
 }
 
 function verifyTypeScript(requireEditorBuild) {
+	const checks = [];
+	if (!fs.existsSync(packageJson)) {
+		console.error(`Puerts: cannot type-check Scripts because package.json is missing: ${packageJson}`);
+		checks.push({
+			id: "scripts-package-present",
+			status: "failed",
+			detail: `missing: ${packageJson}`,
+		});
+		return { passed: false, checks, reason: "scripts-package-missing" };
+	}
+	checks.push({
+		id: "scripts-package-present",
+		status: "passed",
+		detail: packageJson,
+	});
 	const missingTyping = requiredTypingFiles.filter(file => !fs.existsSync(path.join(typingDirectory, file)));
 	if (missingTyping.length > 0) {
 		console.error(
 			`Puerts: cannot type-check Scripts because generated declarations are missing: ${missingTyping.join(", ")}. Build the Editor target first.`
 		);
-		return false;
+		checks.push({
+			id: "declarations-present",
+			status: "failed",
+			detail: `missing: ${missingTyping.join(", ")}`,
+		});
+		return {
+			passed: false,
+			checks,
+			reason: "declarations-missing",
+		};
 	}
+	checks.push({
+		id: "declarations-present",
+		status: "passed",
+		detail: "required generated declarations exist",
+	});
 	const requiredEditor = requireEditorBuild ? findEditorReceipt() : null;
 	if (requireEditorBuild && !requiredEditor.exists) {
 		console.error(
 			`Puerts: cannot type-check the Editor build because its target receipt is missing: ${requiredEditor.path}. Build the Editor target first.`
 		);
-		return false;
+		checks.push({ id: "editor-receipt-present", status: "failed", detail: `missing: ${requiredEditor.path}` });
+		return { passed: false, checks, reason: "editor-receipt-missing" };
 	}
-	runNpm(["run", "type-check"], "checking project TypeScript types");
-	return true;
+	if (requiredEditor) {
+		checks.push({ id: "editor-receipt-present", status: "passed", detail: requiredEditor.path });
+	}
+	const npmResult = runNpm(["run", "type-check"], "checking project TypeScript types");
+	if (!npmResult.passed) {
+		const detail = npmResult.error
+			?? (npmResult.exitCode !== null
+				? `npm exited with ${npmResult.exitCode}`
+				: `npm terminated by ${npmResult.signal ?? "an unknown signal"}`);
+		console.error(`Puerts: project TypeScript check failed (${detail}). Ensure Node.js/npm is installed and available on PATH.`);
+		checks.push({ id: "types-checked", status: "failed", detail });
+		return { passed: false, checks, reason: "types-check-failed" };
+	}
+	checks.push({ id: "types-checked", status: "passed", detail: "npm run type-check completed" });
+	return { passed: true, checks, reason: null };
 }
 
 function findEditorReceipt() {
@@ -212,14 +369,20 @@ function readTypingStamp() {
 	}
 }
 
-function emitTypingResult(status, details) {
-	const outcome = { status };
-	for (const key of ["reason", "fileCount"]) {
-		if (details[key] !== undefined) {
-			outcome[key] = details[key];
-		}
+function emitTypingResult(status, details, operation = "generate-typings") {
+	const result = {
+		contract: "puerts.script-operation",
+		schemaVersion: 1,
+		operation,
+		status,
+		reason: details.reason ?? null,
+		checks: [],
+		details: Object.fromEntries(Object.entries(details).filter(([key]) => key !== "reason")),
+	};
+	if (!writeResult(result)) {
+		console.error("Puerts: the script operation outcome could not be persisted.");
+		process.exit(1);
 	}
-	console.log("Puerts RESULT_JSON: " + JSON.stringify(outcome));
 }
 
 function generateTypingsWithEditor(mode) {
@@ -237,7 +400,7 @@ function generateTypingsWithEditor(mode) {
 		: null;
 	if (!engineDirectory || !editorExecutable || !fs.existsSync(editorExecutable) || !fs.existsSync(editorReceipt)) {
 		console.log(`Puerts: Typing refresh skipped because no built Editor was found (${editorReceipt}). Build ${projectName}Editor, then run GenerateProjectFiles again.`);
-		emitTypingResult("skipped", { reason: "editor-build-missing", mode, editorReceipt });
+		emitTypingResult("skipped", { reason: "editor-build-missing", mode, editorReceipt }, mode === "generate-project-files" ? "generate-typings" : "bootstrap-scripts");
 		return;
 	}
 	const inputs = collectTypingInputs();
@@ -245,7 +408,7 @@ function generateTypingsWithEditor(mode) {
 	const storedInputs = readTypingStamp();
 	if (missingBefore.length === 0 && storedInputs?.fingerprint === inputs.fingerprint) {
 		console.log("Puerts: Typing is up to date (reflection inputs unchanged); skipping editor launch.");
-		emitTypingResult("skipped", { reason: "up-to-date", mode, fingerprint: inputs.fingerprint });
+		emitTypingResult("skipped", { reason: "up-to-date", mode, fingerprint: inputs.fingerprint }, mode === "generate-project-files" ? "generate-typings" : "bootstrap-scripts");
 		return;
 	}
 	if (mode === "generate-project-files" && inputs.newestNativeHeader > fs.statSync(editorReceipt).mtimeMs + 1000) {
@@ -256,7 +419,7 @@ function generateTypingsWithEditor(mode) {
 			editorReceipt,
 			newestNativeHeaderUtc: new Date(inputs.newestNativeHeader).toISOString(),
 			fingerprint: inputs.fingerprint,
-		});
+		}, "generate-typings");
 		return;
 	}
 
@@ -314,13 +477,13 @@ function generateTypingsWithEditor(mode) {
 				: `exit code ${result.status}`;
 			console.error(`Puerts: Typing generation failed (${reason}). Editor log: ${logPath}`);
 			printLogTail(logPath);
-			emitTypingResult("failed", { reason: "generator-failed", mode, error: reason, editorLog: logPath });
+			emitTypingResult("failed", { reason: "generator-failed", mode, error: reason, editorLog: logPath }, mode === "generate-project-files" ? "generate-typings" : "bootstrap-scripts");
 			process.exit(1);
 		}
 	} else if (!refreshed) {
 		console.error(`Puerts: Puerts.Gen exited with 0 but Typing was not refreshed (${missingFiles.length > 0 ? "missing: " + missingFiles.join(", ") : "files were not rewritten"}). Editor log: ${logPath}`);
 		printLogTail(logPath);
-		emitTypingResult("failed", { reason: "declarations-not-refreshed", mode, error: "declarations-not-refreshed", editorLog: logPath });
+		emitTypingResult("failed", { reason: "declarations-not-refreshed", mode, error: "declarations-not-refreshed", editorLog: logPath }, mode === "generate-project-files" ? "generate-typings" : "bootstrap-scripts");
 		process.exit(1);
 	}
 
@@ -334,13 +497,39 @@ function generateTypingsWithEditor(mode) {
 		typingDirectory,
 		editorLog: logPath,
 		fingerprint: inputs.fingerprint,
-	});
+	}, mode === "generate-project-files" ? "generate-typings" : "bootstrap-scripts");
+}
+
+function verifyTypesOperation() {
+	const verification = verifyTypeScript(process.argv.includes("--require-editor"));
+	const result = {
+		contract: "puerts.script-operation",
+		schemaVersion: 1,
+		operation: "verify-types",
+		status: verification.passed ? "succeeded" : "failed",
+		reason: verification.reason,
+		checks: verification.checks,
+	};
+	const persisted = writeResult(result);
+	if (!persisted || !verification.passed) {
+		process.exit(1);
+	}
+	process.exit(0);
 }
 
 if (process.argv.includes("--verify-types")) {
-	if (!verifyTypeScript(process.argv.includes("--require-editor"))) {
-		process.exit(1);
-	}
+	verifyTypesOperation();
+}
+
+if (!fs.existsSync(packageJson)) {
+	writeResult({
+		contract: "puerts.script-operation",
+		schemaVersion: 1,
+		operation: "bootstrap-scripts",
+		status: "skipped",
+		reason: "scripts-package-missing",
+		checks: [],
+	});
 	process.exit(0);
 }
 
@@ -351,7 +540,23 @@ const needsInstall = !fs.existsSync(nodeModulesDirectory)
 	|| packageLockTime > installedLockTime;
 
 if (needsInstall) {
-	runNpm(["ci"], "installing Scripts npm dependencies (npm ci)");
+	const npmResult = runNpm(["ci"], "installing Scripts npm dependencies (npm ci)");
+	if (!npmResult.passed) {
+		const detail = npmResult.error
+			?? (npmResult.exitCode !== null
+				? `npm exited with ${npmResult.exitCode}`
+				: `npm terminated by ${npmResult.signal ?? "an unknown signal"}`);
+		console.error(`Puerts: npm ci failed (${detail}). Ensure Node.js/npm is installed and available on PATH.`);
+		writeResult({
+			contract: "puerts.script-operation",
+			schemaVersion: 1,
+			operation: "bootstrap-scripts",
+			status: "failed",
+			reason: "npm-ci-failed",
+			checks: [{ id: "npm-ci", status: "failed", detail }],
+		});
+		process.exit(npmResult.exitCode ?? 1);
+	}
 }
 
 const stampTime = fs.existsSync(buildStamp) ? fs.statSync(buildStamp).mtimeMs : -1;
@@ -367,13 +572,45 @@ const needsBuild = needsInstall
 	|| newestInputTime() > stampTime;
 
 if (needsBuild) {
-	runNpm(["run", "build"], "building project TypeScript runtime (npm run build)");
+	const npmResult = runNpm(["run", "build"], "building project TypeScript runtime (npm run build)");
+	if (!npmResult.passed) {
+		const detail = npmResult.error
+			?? (npmResult.exitCode !== null
+				? `npm exited with ${npmResult.exitCode}`
+				: `npm terminated by ${npmResult.signal ?? "an unknown signal"}`);
+		console.error(`Puerts: npm run build failed (${detail}). Ensure Node.js/npm is installed and available on PATH.`);
+		writeResult({
+			contract: "puerts.script-operation",
+			schemaVersion: 1,
+			operation: "bootstrap-scripts",
+			status: "failed",
+			reason: "npm-build-failed",
+			checks: [{ id: "scripts-built", status: "failed", detail }],
+		});
+		process.exit(npmResult.exitCode ?? 1);
+	}
 	if (!fs.existsSync(mainJavaScript)) {
 		console.error("Puerts: npm run build finished without producing Scripts/JavaScript/Main.js.");
+		writeResult({
+			contract: "puerts.script-operation",
+			schemaVersion: 1,
+			operation: "bootstrap-scripts",
+			status: "failed",
+			reason: "runtime-output-missing",
+			checks: [{ id: "runtime-output-present", status: "failed", detail: `missing: ${mainJavaScript}` }],
+		});
 		process.exit(1);
 	}
 	if (!fs.existsSync(buildStamp)) {
 		console.error("Puerts: npm run build finished without producing Scripts/JavaScript/.puerts-build-stamp.");
+		writeResult({
+			contract: "puerts.script-operation",
+			schemaVersion: 1,
+			operation: "bootstrap-scripts",
+			status: "failed",
+			reason: "build-stamp-missing",
+			checks: [{ id: "build-stamp-present", status: "failed", detail: `missing: ${buildStamp}` }],
+		});
 		process.exit(1);
 	}
 } else {
@@ -382,4 +619,10 @@ if (needsBuild) {
 
 if (generateTypings || isAfterBuild) {
 	generateTypingsWithEditor(generateTypings ? "generate-project-files" : "after-build");
+} else {
+	emitTypingResult("succeeded", {
+		mode: "prebuild",
+		installedDependencies: needsInstall,
+		builtScripts: needsBuild,
+	}, "bootstrap-scripts");
 }

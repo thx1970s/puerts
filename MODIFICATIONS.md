@@ -55,10 +55,13 @@ the V8 copyright and license notice required by that distribution.
   are newer than the Editor build, and otherwise runs the incremental
   `Puerts.Gen EXIT` path, verifies files under `Scripts/Typing` were rewritten,
   records the fingerprint, and cleans up the editor process.
-  The helper emits a minimal single-line `Puerts RESULT_JSON: {...}` outcome on
-  stdout (status, reason when applicable, and fileCount on generation) for
-  succeeded, skipped, deferred and failed Typing evaluation; full diagnostics
-  stay in the editor log.
+  The helper writes a versioned `puerts.script-operation` JSON result to
+  `Saved/Logs/Puerts/<operation>.json` and mirrors a compact result line to
+  stderr. It records prerequisite checks, completed type-check evidence,
+  operation details, failures that happen before npm starts, and the final
+  state. Windows host arguments are escaped for the Microsoft C runtime, and
+  build hooks can discover the project from the plugin location without
+  relying on a directory argument that ends in a backslash.
 - `Puerts.uplugin` declares `PreBuildSteps` that run
   `Scripts/BootstrapScripts.cjs` before every target build. The helper runs
   `npm ci` when dependencies are missing/stale and `npm run build` when the
@@ -74,10 +77,17 @@ the V8 copyright and license notice required by that distribution.
   trigger declaration generation.
 - The fork supplies `Build/Puerts.Automation.csproj` and its
   `PuertsVerifyScripts` UAT command. The command calls
-  `Scripts/BootstrapScripts.cjs --verify-types`, which checks for generated
-  declarations and runs `npm run type-check`. `-RequireEditor` also requires
-  the Editor target receipt. This check is owned by the plugin rather than by
-  a host project command.
+  `Scripts/BootstrapScripts.cjs --verify-types`, which checks for
+  `Scripts/package.json` and generated declarations, then runs
+  `npm run type-check`. `-RequireEditor` also requires the Editor target
+  receipt. UAT validates the documented JSON contract and its evidence using
+  `Build/PuertsScriptContract.cs`; it writes the consumed payload, native exit
+  status, accepted-status flag, outcome, and validation errors to
+  `Saved/Logs/Puerts/verify-types.uat.json`. Process exit status is diagnostic
+  data rather than the semantic result. This check is owned by the plugin
+  rather than by a host project command. Focused Node and C# contract tests
+  cover structured success, failure, missing evidence, malformed results, and
+  disagreement between process status and result status.
 - The C# Unreal Header Tool plugin was renamed from
   `CSharpParamDefaultValueMetas` to `PuertsGen`; its build output stays under
   the plugin's own `Intermediate/UnrealBuildTool/Plugins/PuertsGen`.

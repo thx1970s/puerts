@@ -39,9 +39,11 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
   带 `--generate-typings` 时，helper 为反射输入计算指纹：Typing 已是最新则跳过；
   原生头文件新于 Editor 构建则延后并提示先构建；否则运行增量 `Puerts.Gen EXIT`，
   核验 `Scripts/Typing` 下文件确实被重写、记录指纹并清理编辑器进程。
-  helper 对成功、跳过、延后和失败的 Typing 评估都会在标准输出打印一行精简的
-  `Puerts RESULT_JSON: {...}`（状态、适用的原因以及生成成功时的文件数）；
-  详细诊断保留在编辑器日志中。
+  helper 把版本化的 `puerts.script-operation` JSON 结果写入
+  `Saved/Logs/Puerts/<operation>.json`，并把精简结果行同步打印到 stderr。
+  结果记录前置检查、已完成的类型检查证据、操作细节、npm 启动前发生的失败
+  以及最终状态。Windows 宿主参数按 Microsoft C 运行时规则转义；构建钩子
+  可以从插件位置发现项目，不依赖带尾部反斜杠的目录参数。
 - `Puerts.uplugin` 声明 `PreBuildSteps`，每次构建目标前运行
   `Scripts/BootstrapScripts.cjs`。该脚本在缺少依赖或锁过期时运行 `npm ci`，
   在 build stamp 或源码清单过期时运行 `npm run build`。Vite 把 TS 源码清单写入
@@ -53,9 +55,15 @@ V8 许可文本保存在同目录的 `LICENSE.v8`。再分发本 fork 或静态�
   只有反射输入指纹变化时才增量刷新 Typing；与反射无关的 C++ 修改不会触发声明生成。
 - 该 fork 提供 `Build/Puerts.Automation.csproj` 及其
   `PuertsVerifyScripts` UAT 命令。该命令调用
-  `Scripts/BootstrapScripts.cjs --verify-types`，先检查生成的声明，再运行
-  `npm run type-check`。`-RequireEditor` 还会要求已构建的 Editor 目标凭据存在。
-  这项检查由插件拥有，不由宿主项目的命令实现。
+  `Scripts/BootstrapScripts.cjs --verify-types`，先检查
+  `Scripts/package.json` 和生成的声明，再运行 `npm run type-check`。
+  `-RequireEditor` 还会要求已构建的 Editor 目标凭据存在。UAT 用
+  `Build/PuertsScriptContract.cs` 校验文档约定的 JSON 契约及其证据，并把
+  读取到的数据、原生退出状态、是否接受该状态、判定结果和校验错误写入
+  `Saved/Logs/Puerts/verify-types.uat.json`。进程退出状态只作为诊断数据，
+  不作为语义结果。这项检查由插件拥有，不由宿主项目的命令实现。Node 和 C#
+  专项契约测试覆盖结构化成功、失败、证据缺失、结果格式错误，以及进程状态
+  与结果状态不一致的情况。
 - C# Unreal Header Tool 插件从 `CSharpParamDefaultValueMetas` 改名为 `PuertsGen`，
   构建输出保留在插件自己的 `Intermediate/UnrealBuildTool/Plugins/PuertsGen`。
 - 插件根的 `Binaries`、`Intermediate`、`Saved` 及生成的工作区文件在 fork 分支中忽略。
