@@ -121,6 +121,39 @@ function runNpm(args, description) {
 	}
 }
 
+function verifyTypeScript(requireEditorBuild) {
+	const missingTyping = requiredTypingFiles.filter(file => !fs.existsSync(path.join(typingDirectory, file)));
+	if (missingTyping.length > 0) {
+		console.error(
+			`Puerts: cannot type-check Scripts because generated declarations are missing: ${missingTyping.join(", ")}. Build the Editor target first.`
+		);
+		return false;
+	}
+	const requiredEditor = requireEditorBuild ? findEditorReceipt() : null;
+	if (requireEditorBuild && !requiredEditor.exists) {
+		console.error(
+			`Puerts: cannot type-check the Editor build because its target receipt is missing: ${requiredEditor.path}. Build the Editor target first.`
+		);
+		return false;
+	}
+	runNpm(["run", "type-check"], "checking project TypeScript types");
+	return true;
+}
+
+function findEditorReceipt() {
+	const projectFiles = fs.readdirSync(projectDirectory).filter(name => name.endsWith(".uproject"));
+	const projectFile = projectFiles.length === 1
+		? path.join(projectDirectory, projectFiles[0])
+		: path.join(projectDirectory, path.basename(projectDirectory) + ".uproject");
+	const projectName = path.basename(projectFile, ".uproject");
+	return {
+		path: path.join(projectDirectory, "Binaries", "Win64", projectName + "Editor.target"),
+		get exists() {
+			return fs.existsSync(this.path);
+		},
+	};
+}
+
 function printLogTail(logPath) {
 	if (!fs.existsSync(logPath)) {
 		return;
@@ -302,6 +335,13 @@ function generateTypingsWithEditor(mode) {
 		editorLog: logPath,
 		fingerprint: inputs.fingerprint,
 	});
+}
+
+if (process.argv.includes("--verify-types")) {
+	if (!verifyTypeScript(process.argv.includes("--require-editor"))) {
+		process.exit(1);
+	}
+	process.exit(0);
 }
 
 const packageLockTime = fs.existsSync(packageLockFile) ? fs.statSync(packageLockFile).mtimeMs : 0;

@@ -12,7 +12,7 @@
 
 - Win64 上的 Unreal Engine 5.9。本 fork 只在 Win64 目标上验证；上游支持的其他平台未在此 fork 中验证。
 - 带 Git LFS 的 Git，以检出内置 V8 负载。
-- 在生成工程文件或构建目标的机器上，Node.js 和 npm 必须在 `PATH` 中。它们用于构建项目的 TypeScript 工作区；由插件调用，不需要开发者或 UAT 命令自行调用。
+- 在生成工程文件、构建目标或校验 TypeScript 工作区的机器上，Node.js 和 npm 必须在 `PATH` 中。开发者或项目自动化调用插件入口，再由这些入口调用 npm。
 
 插件本身就是仓库根目录。它不包含宿主项目的游戏模块，也不要求宿主项目继承 GameInstance 或增加配置文件。
 
@@ -55,6 +55,22 @@ fork 在 ModularStudio 仓库中带有参考实现，但使用该插件的项目
 每次 helper 评估 Typing（`--generate-typings` 或 `--after-build Editor`）时，都会向标准输出打印一行精简的 `Puerts RESULT_JSON: {...}`。其中包含 `status`（`succeeded`、`skipped`、`deferred` 或 `failed`）、适用的 `reason`，以及声明生成成功时的 `fileCount`。详细诊断保留在编辑器日志中，stdout 只返回结果。
 
 日常迭代时，开发者仍可在 `Scripts/` 中运行 `npm run dev` 进行监听构建供编辑器热重载。反射输入变化且 Editor 构建有效时，`GenerateProjectFiles` 会增量刷新声明；Editor 编译完成后由 post-build 钩子针对反射变化刷新声明。在编辑器中执行 `Puerts.Gen FULL` 仍可作为显式全量重建。这些是编辑器/开发便利，不是额外的构建前置条件。
+
+## 校验 TypeScript 工作区
+
+该 fork 在 `Build/Puerts.Automation.csproj` 中提供自己的 UAT 命令。插件在项目
+中启用时，UAT 会发现该命令。项目自动化可以调用它，但不实现其中的 npm
+步骤：
+
+```powershell
+& $Uat "-ScriptsForProject=<Project>" PuertsVerifyScripts "-Project=<Project>" -RequireEditor
+```
+
+该命令通过 `--verify-types` 调用插件自己的 bootstrap helper。helper 先检查
+生成的声明是否存在，再运行 `npm run type-check`。`-RequireEditor` 还会
+要求已构建的 Editor 目标凭据存在，因为声明来自该构建中的反射类型。该命令
+不安装依赖、不构建 JavaScript，也不刷新声明；UBT 现有的工程生成和
+pre/post-build 钩子负责这些步骤。
 
 ## 运行时契约
 

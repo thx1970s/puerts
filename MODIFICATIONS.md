@@ -72,6 +72,12 @@ the V8 copyright and license notice required by that distribution.
   Editor compile finishes, Typing is refreshed incrementally only if the
   reflection-input fingerprint changed; non-reflection C++ changes do not
   trigger declaration generation.
+- The fork supplies `Build/Puerts.Automation.csproj` and its
+  `PuertsVerifyScripts` UAT command. The command calls
+  `Scripts/BootstrapScripts.cjs --verify-types`, which checks for generated
+  declarations and runs `npm run type-check`. `-RequireEditor` also requires
+  the Editor target receipt. This check is owned by the plugin rather than by
+  a host project command.
 - The C# Unreal Header Tool plugin was renamed from
   `CSharpParamDefaultValueMetas` to `PuertsGen`; its build output stays under
   the plugin's own `Intermediate/UnrealBuildTool/Plugins/PuertsGen`.

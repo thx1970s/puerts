@@ -5,6 +5,7 @@
 /Saved/
 
 # Generated AutomationTool and UnrealBuildTool files
+/Build/bin/
 /Build/obj/
 /Build/*.csproj.props
 /Source/PuertsGen/obj/
